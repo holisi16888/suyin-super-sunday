@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>員工排假與審核系統</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --border: #cbd5e1;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .card { background: var(--card); border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    h1, h2, h3 { margin-top: 0; }
+    .hidden { display: none !important; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input, select, button { padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 15px; }
+    input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; padding: 0; margin: 0; }
+    button { background: var(--primary); color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button:hover:not(:disabled) { opacity: 0.9; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.btn-sm { padding: 5px 10px; font-size: 13px; }
+    button.btn-success { background: var(--success); }
+    button.btn-danger { background: var(--danger); }
+    button.btn-warning { background: var(--warning); }
+    button.btn-gray { background: #64748b; }
+    .header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .batch-review-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .info-note {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 8px 0 12px;
+    }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { border: 1px solid var(--border); padding: 6px 4px; text-align: center; white-space: nowrap; }
+    th { background: #e2e8f0; position: sticky; top: 0; }
+    .schedule-table {
+      table-layout: fixed;
+      width: max-content;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    .schedule-table th,
+    .schedule-table td {
+      border: 1px solid var(--border);
+      padding: 6px 2px;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .schedule-table th.name-col,
+    .schedule-table td.name-col {
+      width: 72px;
+      min-width: 72px;
+      max-width: 72px;
+    }
+    .schedule-table th.day-col,
+    .schedule-table td.day-col {
+      width: 34px;
+      min-width: 34px;
+      max-width: 34px;
+    }
+    .schedule-table th {
+      background: #e2e8f0;
+      position: sticky;
+      top: 0;
+      line-height: 1.25;
+    }
+    .schedule-table th.weekend-col { background: #fee2e2; color: #991b1b; }
+    .schedule-table th small { display: block; font-size: 11px; font-weight: normal; }
+    .batch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .day-pick-btn {
+      background: #f8fafc;
+      color: #0f172a;
+      border: 1px solid var(--border);
+      padding: 8px 4px;
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 1.25;
+      font-weight: 600;
+    }
+    .day-pick-btn.weekend-pick {
+      background: #fef2f2;
+      color: #991b1b;
+    }
+    .day-pick-btn.selected {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+    .badge-pass { background: #dcfce7; color: #166534; }
+    .badge-wait { background: #fef3c7; color: #92400e; }
+    .badge-reject { background: #fee2e2; color: #991b1b; }
+    .badge-cancel { background: #e2e8f0; color: #334155; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab-btn { background: #e2e8f0; color: var(--text); }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .login-box { max-width: 380px; margin: 60px auto; }
+    .login-box input { width: 100%; margin-bottom: 12px; }
+    .login-box button { width: 100%; }
+    .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
+    .alert-danger { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
+    .loading-mask { position: fixed; inset: 0; background: rgba(255,255,255,0.65); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; z-index: 999; }
+
+    /* 假別代號配色：皆為黑字搭配指定底色 */
+    .leave-cell-V { background: #ffffff; color: #000000; font-weight: bold; }
+    .leave-cell-特 { background: #dbeafe; color: #000000; font-weight: bold; }
+    .leave-cell-事 { background: #dcfce7; color: #000000; font-weight: bold; }
+    .leave-cell-病 { background: #fee2e2; color: #000000; font-weight: bold; }
+    .leave-cell-月 { background: #f3e8ff; color: #000000; font-weight: bold; }
+    .leave-cell-臨 { background: #f1f5f9; color: #000000; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<div id="loading" class="loading-mask hidden">資料處理中，請稍候...</div>
+
+<div class="container">
+  <!-- 登入畫面 -->
+  <div id="loginView" class="card login-box">
+    <h2 style="text-align:center;">📅 員工排假系統</h2>
+    <input type="text" id="loginUser" placeholder="請輸入帳號 (預設管理者: admin)">
+    <input type="password" id="loginPass" placeholder="請輸入密碼 (預設: 1234)">
+    <button onclick="doLogin()">登入系統</button>
+    <p style="font-size:12px;color:#64748b;margin-top:12px;text-align:center;">
+      測試員工帳號：emp1 / emp2 (A組)、emp3 (B組)，密碼皆為 1234
+    </p>
+  </div>
+
+  <!-- 主系統畫面 -->
+  <div id="mainView" class="hidden">
+    <div class="card header-bar">
+      <div>
+        <h3 style="margin:0;" id="welcomeText">歡迎</h3>
+        <small id="roleText" style="color:#64748b;"></small>
+      </div>
+      <div class="row">
+        <button class="btn-gray btn-sm" onclick="refreshData()">🔄 重新整理</button>
+        <button class="btn-danger btn-sm" onclick="logout()">登出</button>
+      </div>
+    </div>
+
+    <!-- 通知提示區 -->
+    <div id="alertArea"></div>
+
+    <!-- 員工專區：送出請假單（需審核：特、事、病、月、臨） -->
+    <div id="empApplyCard" class="card hidden">
+      <h3>📝 登記請假申請（需審核，同一天只能有一種假別）</h3>
+      <div class="row">
+        <input type="date" id="reqDate">
+        <select id="reqType">
+          <option value="特">特（特休）</option>
+          <option value="事">事（事假）</option>
+          <option value="病">病（病假）</option>
+          <option value="月">月（生理假）</option>
+          <option value="臨">臨（其他）</option>
+        </select>
+        <button onclick="submitLeave()">送出申請</button>
+      </div>
+    </div>
+
+    <!-- 員工專區：批次排休假表日期（V：正常排休，限當月勾選下個月） -->
+    <div id="empBatchCard" class="card hidden">
+      <div class="header-bar">
+        <h3 style="margin:0;" id="batchTitle">☑️ 批次排休假表日期（V：正常排休，限勾選下個月）</h3>
+        <input type="month" id="batchMonthPicker" disabled title="員工端僅開放勾選下個月的正常排休">
+      </div>
+      <div class="info-note" id="batchRuleNote"></div>
+      <div id="batchCalendarGrid" class="batch-grid"></div>
+      <div class="row" style="justify-content:space-between;">
+        <div style="font-size:13px;color:#334155;">
+          已選取日期：<strong id="selectedBatchSummary">尚未選取</strong>
+        </div>
+        <div class="row">
+          <button type="button" class="btn-gray btn-sm" onclick="clearBatchDates()">清除選取</button>
+          <button type="button" class="btn-success" onclick="submitBatchV()">確認批次輸入 V</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 管理者功能分頁 -->
+    <div id="adminTabs" class="tabs hidden">
+      <button class="tab-btn active" onclick="switchTab('schedule')">📅 全部排假表</button>
+      <button class="tab-btn" onclick="switchTab('review')">✅ 請假審核 (<span id="pendingCount">0</span>)</button>
+      <button class="tab-btn" onclick="switchTab('users')">👥 人員與組別管理</button>
+    </div>
+
+    <!-- 排假表區塊（員工與管理者共用） -->
+    <div id="scheduleSection" class="card">
+      <div class="header-bar">
+        <h3 id="scheduleTitle" style="margin:0;">排假表</h3>
+        <div class="row" style="gap:8px;">
+          <input type="month" id="monthPicker" onchange="renderSchedule()">
+          <button type="button" id="exportCsvBtn" class="btn-success btn-sm" onclick="exportScheduleCsv()">📥 匯出 CSV</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:#475569;margin-top:6px;">
+        假別說明：
+        <span class="badge leave-cell-V" style="border:1px solid #cbd5e1;">V 正常排休</span>
+        <span class="badge leave-cell-特">特 特休</span>
+        <span class="badge leave-cell-事">事 事假</span>
+        <span class="badge leave-cell-病">病 病假</span>
+        <span class="badge leave-cell-月">月 生理假</span>
+        <span class="badge leave-cell-臨">臨 其他</span>
+      </div>
+      <div id="scheduleContainer"></div>
+    </div>
+
+    <!-- 管理者：審核區塊（支援多筆勾選批次回覆） -->
+    <div id="reviewSection" class="card hidden">
+      <h3>✅ 請假申請審核</h3>
+      <div class="batch-review-bar">
+        <div class="row" style="gap:8px;">
+          <button type="button" class="btn-gray btn-sm" onclick="toggleSelectAllReview(true)">全選</button>
+          <button type="button" class="btn-gray btn-sm" onclick="toggleSelectAllReview(false)">取消全選</button>
+          <span style="font-size:13px;color:#334155;">已勾選：<strong id="selectedReviewCount">0</strong> 筆</span>
+        </div>
+        <div class="row" style="gap:8px;">
+          <button type="button" class="btn-success btn-sm" onclick="batchReviewLeaves('已通過')">批次通過</button>
+          <button type="button" class="btn-danger btn-sm" onclick="batchReviewLeaves('未通過')">批次不通過</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="selectAllReviewCheckbox" onchange="toggleSelectAllReview(this.checked)" title="全選/取消全選"></th>
+              <th>申請時間</th>
+              <th>姓名</th>
+              <th>組別</th>
+              <th>申請內容 / 原日期</th>
+              <th>假別</th>
+              <th>目前狀態</th>
+              <th>審核回覆時間</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="reviewTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 管理者：人員與組別管理區塊 -->
+    <div id="usersSection" class="card hidden">
+      <h3>➕ 新增人員</h3>
+      <div class="row" style="margin-bottom:16px;">
+        <input type="text" id="newUser" placeholder="帳號">
+        <input type="text" id="newPass" placeholder="密碼">
+        <input type="text" id="newName" placeholder="姓名">
+        <input type="text" id="newGroup" placeholder="組別 (如 A組、B組)">
+        <select id="newRole">
+          <option value="user">一般員工</option>
+          <option value="admin">管理者</option>
+        </select>
+        <button onclick="addUser()">新增人員</button>
+      </div>
+
+      <h3>👥 現有人員清單（可直接修改組別或刪除）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>帳號</th>
+              <th>姓名</th>
+              <th>角色</th>
+              <th>所屬組別（移動組別）</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="usersTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 員工：個人申請狀態紀錄 -->
+    <div id="myReqCard" class="card hidden">
+      <h3>📋 我的請假與排休紀錄</h3>
+      <div class="info-note">
+        📌 <strong>排休異動規則：</strong><br>
+        1. <strong>當月份</strong>的正常排休（<code>V</code>）不可刪除，需按「修改」送出由管理者審核；同一天只能有一種假別，且不可更換到同一天。<br>
+        2. <strong>還沒到月份</strong>的正常排休（<code>V</code>）要變動（修改日期或刪除），直接更新<strong>不需審核</strong>。<br>
+        3. <strong>已過月份</strong>的排休紀錄已鎖定，無法異動；已核准的假別（<code>特</code>/<code>事</code>/<code>病</code>/<code>月</code>/<code>臨</code>）如需變動，可按「修改」或「取消」留存紀錄由管理者核准。
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>申請時間</th>
+              <th>日期</th>
+              <th>假別</th>
+              <th>狀態</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="myReqTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 員工簡化日期／假別變更輸入視窗 -->
+<div id="dateModal" class="hidden" style="position:fixed;inset:0;background:rgba(15,23,42,0.5);display:flex;align-items:center;justify-content:center;z-index:1000;padding:12px;">
+  <div class="card" style="max-width:360px;width:100%;margin:0;">
+    <h3 id="dateModalTitle" style="margin-bottom:10px;">修改排休</h3>
+    <p id="dateModalDesc" style="font-size:13px;color:#475569;margin:0 0 12px;"></p>
+    <div style="margin-bottom:12px;">
+      <label style="display:block;font-size:13px;margin-bottom:4px;">新日期</label>
+      <input type="date" id="modalDateInput" style="width:100%;">
+    </div>
+    <div id="modalTypeWrap" class="hidden" style="margin-bottom:14px;">
+      <label style="display:block;font-size:13px;margin-bottom:4px;">假別</label>
+      <select id="modalTypeSelect" style="width:100%;">
+        <option value="V">V（正常排休）</option>
+        <option value="特">特（特休）</option>
+        <option value="事">事（事假）</option>
+        <option value="病">病（病假）</option>
+        <option value="月">月（生理假）</option>
+        <option value="臨">臨（其他）</option>
+      </select>
+    </div>
+    <div class="row" style="justify-content:flex-end;">
+      <button type="button" class="btn-gray btn-sm" onclick="closeDateModal()">取消</button>
+      <button type="button" id="modalSubmitBtn" class="btn-success btn-sm" onclick="confirmDateModal()">確認送出</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ⚠️ 請將下方引號內的網址換成您 Google Apps Script 部署後的網頁應用程式網址 (/exec)
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzQl-uM-_BmLiD2E5qKF94Iq_-DKuDnS8kFH2GFx9hE52iNRosGHHtjPr9eSKW-LheF9w/exec';
+
+  const LEAVE_LABELS = {
+    'V': 'V（正常排休）',
+    '特': '特（特休）',
+    '事': '事（事假）',
+    '病': '病（病假）',
+    '月': '月（生理假）',
+    '臨': '臨（其他）'
+  };
+
+  let currentUser = null;
+  let dbData = { users: [], requests: [], groups: [] };
+  let selectedBatchDates = new Set();
+  let selectedReviewIds = new Set();
+  let modalState = null;
+
+  function getCurrentAndNextYearMonth() {
+    const now = new Date();
+    const currYear = now.getFullYear();
+    const currMonthIndex = now.getMonth();
+    const currentYm = `${currYear}-${String(currMonthIndex + 1).padStart(2, '0')}`;
+
+    const nextDate = new Date(currYear, currMonthIndex + 1, 1);
+    const nextYm = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`;
+    const nextSlashYm = `${nextDate.getFullYear()}/${nextDate.getMonth() + 1}`;
+    return { currentYm, nextYm, nextSlashYm };
+  }
+
+  function isNextMonthDate(dateStr) {
+    const { nextYm } = getCurrentAndNextYearMonth();
+    return normalizeDateStr(dateStr).startsWith(nextYm + '-');
+  }
+
+  // 取得相對於當月的月份關係：'current' | 'future' | 'past' | ''
+  function getMonthRelationToCurrent(dateStr) {
+    const { currentYm } = getCurrentAndNextYearMonth();
+    const ym = normalizeDateStr(dateStr).slice(0, 7);
+    if (!ym) return '';
+    if (ym === currentYm) return 'current';
+    if (ym > currentYm) return 'future';
+    return 'past';
+  }
+
+  function getNow24String() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${y}/${m}/${day} ${hh}:${mm}`;
+  }
+
+  function formatDateTime24(val) {
+    if (!val) return '';
+    const str = String(val).trim();
+    const match = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{1,2}))?/);
+    if (match) {
+      const y = match[1];
+      const m = String(match[2]).padStart(2, '0');
+      const d = String(match[3]).padStart(2, '0');
+      const hh = match[4] !== undefined ? String(match[4]).padStart(2, '0') : '00';
+      const mm = match[5] !== undefined ? String(match[5]).padStart(2, '0') : '00';
+      return `${y}/${m}/${d} ${hh}:${mm}`;
+    }
+    const parsed = new Date(str);
+    if (!Number.isNaN(parsed.getTime())) {
+      const y = parsed.getFullYear();
+      const m = String(parsed.getMonth() + 1).padStart(2, '0');
+      const d = String(parsed.getDate()).padStart(2, '0');
+      const hh = String(parsed.getHours()).padStart(2, '0');
+      const mm = String(parsed.getMinutes()).padStart(2, '0');
+      return `${y}/${m}/${d} ${hh}:${mm}`;
+    }
+    return str;
+  }
+
+  function normalizeDateStr(val) {
+    if (!val) return '';
+    const str = String(val).trim();
+    const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (isoMatch) {
+      return `${isoMatch[1]}-${String(isoMatch[2]).padStart(2, '0')}-${String(isoMatch[3]).padStart(2, '0')}`;
+    }
+    const parsed = new Date(str);
+    if (!Number.isNaN(parsed.getTime())) {
+      return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+    }
+    return str;
+  }
+
+  function findExistingLeaveOnDate(username, dateStr, excludeId = '') {
+    const cleanUser = String(username || '').trim();
+    const cleanDate = normalizeDateStr(dateStr);
+    return (dbData.requests || []).find(r => {
+      if (r.changeType) return false;
+      if (excludeId && String(r.id) === String(excludeId)) return false;
+      const rUser = String(r.username || '').trim();
+      const rDate = normalizeDateStr(r.date);
+      const rStatus = String(r.status || '').trim();
+      return rUser === cleanUser && rDate === cleanDate && rStatus !== '未通過' && rStatus !== '已取消';
+    }) || null;
+  }
+
+  const today = new Date();
+  const { currentYm, nextYm, nextSlashYm } = getCurrentAndNextYearMonth();
+  document.getElementById('monthPicker').value = currentYm;
+  document.getElementById('batchMonthPicker').value = nextYm;
+  document.getElementById('batchMonthPicker').min = nextYm;
+  document.getElementById('batchMonthPicker').max = nextYm;
+  document.getElementById('reqDate').value = currentYm + '-' + String(today.getDate()).padStart(2, '0');
+  syncNextMonthBatchUI();
+  renderBatchCalendar();
+
+  const savedUser = localStorage.getItem('leave_sys_user');
+  if (savedUser) {
+    currentUser = JSON.parse(savedUser);
+    enterSystem();
+  }
+
+  function setLoading(flag) {
+    document.getElementById('loading').classList.toggle('hidden', !flag);
+  }
+
+  async function apiCall(payload, showLoading = true) {
+    if (showLoading) setLoading(true);
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (showLoading) setLoading(false);
+      return json;
+    } catch (e) {
+      if (showLoading) setLoading(false);
+      alert('連線失敗，請檢查 Apps Script 網址是否正確設定，或網路連線是否正常。');
+      return { ok: false };
+    }
+  }
+
+  async function doLogin() {
+    const username = document.getElementById('loginUser').value.trim();
+    const password = document.getElementById('loginPass').value.trim();
+    if (!username || !password) return alert('請輸入帳號與密碼');
+
+    const res = await apiCall({ action: 'login', username, password });
+    if (res.ok) {
+      currentUser = res.user;
+      localStorage.setItem('leave_sys_user', JSON.stringify(currentUser));
+      enterSystem();
+    } else {
+      alert(res.msg || '登入失敗');
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem('leave_sys_user');
+    currentUser = null;
+    selectedBatchDates.clear();
+    selectedReviewIds.clear();
+    updateBatchSummary();
+    document.getElementById('loginView').classList.remove('hidden');
+    document.getElementById('mainView').classList.add('hidden');
+    document.getElementById('alertArea').innerHTML = '';
+  }
+
+  async function enterSystem() {
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('mainView').classList.remove('hidden');
+    document.getElementById('welcomeText').textContent = `你好，${currentUser.name} (${currentUser.username})`;
+    document.getElementById('roleText').textContent = currentUser.role === 'admin'
+      ? '身份：系統管理者（可查看全部組別、審核與匯出 CSV）'
+      : `身份：一般員工 ｜ 所屬組別：${currentUser.group}`;
+
+    const isAdmin = currentUser.role === 'admin';
+    document.getElementById('empApplyCard').classList.toggle('hidden', isAdmin);
+    document.getElementById('empBatchCard').classList.toggle('hidden', isAdmin);
+    document.getElementById('myReqCard').classList.toggle('hidden', isAdmin);
+    document.getElementById('adminTabs').classList.toggle('hidden', !isAdmin);
+    document.getElementById('exportCsvBtn').classList.toggle('hidden', !isAdmin);
+
+    if (!isAdmin) {
+      document.getElementById('scheduleTitle').textContent = `📅 ${currentUser.group} 排假表（V 直接匯入顯示，假別需審核通過）`;
+      syncNextMonthBatchUI();
+      renderBatchCalendar();
+      switchTab('schedule');
+    } else {
+      document.getElementById('scheduleTitle').textContent = `📅 全部分組排假表（V 直接匯入顯示，假別需審核通過）`;
+    }
+
+    await refreshData();
+  }
+
+  async function refreshData() {
+    if (currentUser && currentUser.role !== 'admin') {
+      syncNextMonthBatchUI();
+      Array.from(selectedBatchDates).forEach(d => {
+        if (!isNextMonthDate(d)) selectedBatchDates.delete(d);
+      });
+    }
+
+    const res = await apiCall({
+      action: 'getData',
+      role: currentUser.role,
+      group: currentUser.group,
+      username: currentUser.username
+    });
+    if (!res.ok) return;
+    dbData = res;
+    if (currentUser && currentUser.role !== 'admin') {
+      renderBatchCalendar();
+    }
+    renderSchedule();
+
+    if (currentUser.role === 'admin') {
+      const validIds = new Set((dbData.requests || []).filter(r => r.type !== 'V' || r.changeType).map(r => String(r.id)));
+      selectedReviewIds = new Set(Array.from(selectedReviewIds).filter(id => validIds.has(String(id))));
+      renderReviewTable();
+      renderUsersTable();
+    } else {
+      renderMyRequests();
+      checkRejectedAlerts();
+    }
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    if (tab === 'schedule') document.querySelectorAll('.tab-btn')[0]?.classList.add('active');
+    if (tab === 'review') document.querySelectorAll('.tab-btn')[1]?.classList.add('active');
+    if (tab === 'users') document.querySelectorAll('.tab-btn')[2]?.classList.add('active');
+
+    document.getElementById('scheduleSection').classList.toggle('hidden', tab !== 'schedule');
+    document.getElementById('reviewSection').classList.toggle('hidden', tab !== 'review');
+    document.getElementById('usersSection').classList.toggle('hidden', tab !== 'users');
+  }
+
+  function syncNextMonthBatchUI() {
+    const { currentYm: cur, nextYm: nxt, nextSlashYm: slashNxt } = getCurrentAndNextYearMonth();
+    const picker = document.getElementById('batchMonthPicker');
+    if (picker) {
+      picker.value = nxt;
+      picker.min = nxt;
+      picker.max = nxt;
+      picker.disabled = true;
+    }
+    const titleEl = document.getElementById('batchTitle');
+    if (titleEl) {
+      titleEl.textContent = `☑️ 批次排休假表日期（V：正常排休，限勾選下個月 ${slashNxt}）`;
+    }
+    const noteEl = document.getElementById('batchRuleNote');
+    if (noteEl) {
+      noteEl.innerHTML = `📌 <strong>排休規則：</strong>目前為 <strong>${cur}</strong>，員工端僅能勾選下個月（<strong>${slashNxt}</strong>）的正常排休（<code>V</code>）。尚未到月份（<code>${slashNxt}</code>）的排休變動不需審核；當月份（<code>${cur}</code>）的排休（<code>V</code>）不可刪除，需按「修改」送出由管理者審核，且不可更換到同一天。`;
+    }
+  }
+
+  function renderBatchCalendar() {
+    const { nextYm: nxt } = getCurrentAndNextYearMonth();
+    const ym = (currentUser && currentUser.role !== 'admin')
+      ? nxt
+      : (document.getElementById('batchMonthPicker').value || nxt);
+    if (!ym) return;
+
+    const [year, month] = ym.split('-').map(Number);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
+
+    let html = '';
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const dayOfWeek = new Date(year, month - 1, d).getDay();
+      const weekLabel = weekNames[dayOfWeek];
+      const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+      const isSelected = selectedBatchDates.has(dateStr);
+
+      const classes = ['day-pick-btn'];
+      if (isWeekend) classes.push('weekend-pick');
+      if (isSelected) classes.push('selected');
+
+      html += `<button type="button" class="${classes.join(' ')}" onclick="toggleBatchDate('${dateStr}')">${month}/${d}<br><small>(${weekLabel})</small></button>`;
+    }
+
+    document.getElementById('batchCalendarGrid').innerHTML = html;
+    updateBatchSummary();
+  }
+
+  function toggleBatchDate(dateStr) {
+    if (currentUser && currentUser.role !== 'admin' && !isNextMonthDate(dateStr)) {
+      const { nextSlashYm } = getCurrentAndNextYearMonth();
+      return alert(`員工端只能在當月勾選下個月（${nextSlashYm}）的正常排休！`);
+    }
+    if (selectedBatchDates.has(dateStr)) {
+      selectedBatchDates.delete(dateStr);
+    } else {
+      selectedBatchDates.add(dateStr);
+    }
+    renderBatchCalendar();
+  }
+
+  function clearBatchDates() {
+    selectedBatchDates.clear();
+    renderBatchCalendar();
+  }
+
+  function updateBatchSummary() {
+    const summaryEl = document.getElementById('selectedBatchSummary');
+    if (!summaryEl) return;
+    const sorted = Array.from(selectedBatchDates).sort();
+    summaryEl.textContent = sorted.length > 0
+      ? `共 ${sorted.length} 天：${sorted.join('、')}`
+      : '尚未選取';
+  }
+
+  async function submitBatchV() {
+    const { nextSlashYm } = getCurrentAndNextYearMonth();
+    const dates = Array.from(selectedBatchDates).sort();
+    if (dates.length === 0) return alert('請先點選至少一個日期');
+
+    const nonNextMonthDates = (currentUser && currentUser.role !== 'admin')
+      ? dates.filter(d => !isNextMonthDate(d))
+      : [];
+    if (nonNextMonthDates.length > 0) {
+      return alert(`員工端僅能勾選下個月（${nextSlashYm}）的正常排休，請移除非下個月日期：${nonNextMonthDates.join('、')}`);
+    }
+
+    const validDates = [];
+    const conflictMsgs = [];
+
+    dates.forEach(date => {
+      const normDate = normalizeDateStr(date);
+      const existing = findExistingLeaveOnDate(currentUser.username, normDate);
+      if (existing) {
+        conflictMsgs.push(`${normDate}（已有 ${existing.type}）`);
+      } else {
+        validDates.push(normDate);
+      }
+    });
+
+    if (validDates.length === 0) {
+      return alert(`所選日期皆已有假別紀錄，同一天只能有一種假別：\n${conflictMsgs.join('、')}`);
+    }
+
+    const confirmMsg = conflictMsgs.length > 0
+      ? `以下日期已有假別，將自動跳過：\n${conflictMsgs.join('、')}\n\n確定要將其餘 ${validDates.length} 天批次匯入「V（正常排休）」嗎？\n${validDates.join('、')}`
+      : `確定要將以下 ${validDates.length} 個日期批次匯入排休表「V（正常排休）」嗎？\n${validDates.join('、')}`;
+
+    if (!confirm(confirmMsg)) return;
+
+    setLoading(true);
+    let successCount = 0;
+    let failCount = 0;
+    const now24 = getNow24String();
+
+    for (const normDate of validDates) {
+      const res = await apiCall({
+        action: 'submitLeave',
+        username: currentUser.username,
+        name: currentUser.name,
+        group: currentUser.group,
+        date: normDate,
+        type: 'V',
+        status: '已通過'
+      }, false);
+      if (res && res.ok) {
+        successCount++;
+        dbData.requests = dbData.requests || [];
+        dbData.requests.push({
+          id: 'local_' + normDate + '_' + successCount,
+          username: currentUser.username,
+          name: currentUser.name,
+          group: currentUser.group,
+          date: normDate,
+          type: 'V',
+          status: '已通過',
+          createdAt: now24,
+          reviewedAt: ''
+        });
+      } else {
+        failCount++;
+      }
+    }
+
+    setLoading(false);
+    selectedBatchDates.clear();
+    renderBatchCalendar();
+    renderSchedule();
+
+    let resultMsg = `已將 ${successCount} 天「V（正常排休）」直接匯入排休表！`;
+    if (conflictMsgs.length > 0) {
+      resultMsg += `\n已跳過同日已有假別的日期：${conflictMsgs.join('、')}`;
+    }
+    if (failCount > 0) {
+      resultMsg += `\n失敗 ${failCount} 筆。`;
+    }
+    alert(resultMsg);
+    await refreshData();
+  }
+
+  function buildScheduleMatrixData() {
+    const ym = document.getElementById('monthPicker').value;
+    if (!ym) return null;
+    const [year, month] = ym.split('-').map(Number);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
+
+    const leaveMap = {};
+    (dbData.requests || []).forEach(r => {
+      if (r.changeType) return;
+      const rType = String(r.type || '').trim();
+      const rDate = normalizeDateStr(r.date);
+      const rUser = String(r.username || '').trim();
+      const rStatus = String(r.status || '').trim();
+      if (rStatus === '已取消' || rStatus === '未通過') return;
+      if (rType === 'V' || rStatus === '已通過') {
+        leaveMap[`${rUser}_${rDate}`] = rType;
+      }
+    });
+
+    const grouped = {};
+    (dbData.users || []).forEach(u => {
+      if (u.role === 'admin') return;
+      const grpName = String(u.group || '未分組').trim();
+      if (!grouped[grpName]) grouped[grpName] = [];
+      grouped[grpName].push(u);
+    });
+
+    return { ym, year, month, daysInMonth, weekNames, leaveMap, grouped };
+  }
+
+  function renderSchedule() {
+    const data = buildScheduleMatrixData();
+    if (!data) return;
+    const { year, month, daysInMonth, weekNames, leaveMap, grouped } = data;
+
+    let html = '';
+    const groups = Object.keys(grouped).sort();
+    if (groups.length === 0) {
+      html = '<p style="color:#64748b;">目前沒有可顯示的組別人員資料。</p>';
+    }
+
+    groups.forEach(grp => {
+      html += `<h4 style="margin:14px 0 4px;">組別：${grp}</h4>`;
+      html += `<div class="table-wrap"><table class="schedule-table"><thead><tr><th class="name-col">姓名</th>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dayOfWeek = new Date(year, month - 1, d).getDay();
+        const weekLabel = weekNames[dayOfWeek];
+        const weekendCls = (dayOfWeek === 0 || dayOfWeek === 6) ? ' weekend-col' : '';
+        html += `<th class="day-col${weekendCls}">${d}<small>${weekLabel}</small></th>`;
+      }
+      html += `</tr></thead><tbody>`;
+
+      grouped[grp].forEach(u => {
+        html += `<tr><td class="name-col"><strong>${u.name}</strong></td>`;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const lType = leaveMap[`${String(u.username || '').trim()}_${dateStr}`] || '';
+          const leaveCls = lType ? ` leave-cell-${lType}` : '';
+          html += `<td class="day-col${leaveCls}">${lType}</td>`;
+        }
+        html += `</tr>`;
+      });
+
+      html += `</tbody></table></div>`;
+    });
+
+    document.getElementById('scheduleContainer').innerHTML = html;
+  }
+
+  function escapeCsvCell(val) {
+    const str = String(val === undefined || val === null ? '' : val);
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+
+  function exportScheduleCsv() {
+    if (!currentUser || currentUser.role !== 'admin') {
+      return alert('僅系統管理者可使用匯出 CSV 功能');
+    }
+    const data = buildScheduleMatrixData();
+    if (!data) return alert('請先選擇排假月份');
+    const { ym, year, month, daysInMonth, weekNames, leaveMap, grouped } = data;
+    const groups = Object.keys(grouped).sort();
+
+    if (groups.length === 0) {
+      return alert('目前沒有可匯出的排假表資料');
+    }
+
+    const header = ['組別', '姓名'];
+    for (let d = 1; d <= daysInMonth; d++) {
+      const weekLabel = weekNames[new Date(year, month - 1, d).getDay()];
+      header.push(`${month}/${d}(${weekLabel})`);
+    }
+
+    const rows = [header.map(escapeCsvCell).join(',')];
+    groups.forEach(grp => {
+      grouped[grp].forEach(u => {
+        const row = [grp, u.name];
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          row.push(leaveMap[`${String(u.username || '').trim()}_${dateStr}`] || '');
+        }
+        rows.push(row.map(escapeCsvCell).join(','));
+      });
+    });
+
+    const csvContent = '\uFEFF' + rows.join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `排假表_${ym}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  async function submitLeave() {
+    const date = normalizeDateStr(document.getElementById('reqDate').value);
+    const type = document.getElementById('reqType').value;
+    if (!date) return alert('請選擇請假日期');
+
+    const existing = findExistingLeaveOnDate(currentUser.username, date);
+    if (existing) {
+      return alert(`${date} 已有「${formatLeaveText(existing.type)}」紀錄，同一天只能有一種假別！`);
+    }
+
+    const res = await apiCall({
+      action: 'submitLeave',
+      username: currentUser.username,
+      name: currentUser.name,
+      group: currentUser.group,
+      date,
+      type,
+      status: '待審核'
+    });
+    if (res.ok) {
+      alert(res.msg);
+      await refreshData();
+    } else {
+      alert(res.msg);
+    }
+  }
+
+  // 修改排休（V）：尚未到月份直接更新（免審核）；當月份則送出修改申請由管理者審核
+  function openAdjustVModal(id, currentDate) {
+    const cleanDate = normalizeDateStr(currentDate);
+    const rel = getMonthRelationToCurrent(cleanDate);
+    if (rel === 'past') {
+      return alert('已過月份的排休紀錄已鎖定，無法修改');
+    }
+
+    const isFutureDirect = rel === 'future';
+    modalState = {
+      mode: isFutureDirect ? 'direct_v_date' : 'adjust_v',
+      targetId: id,
+      currentDate: cleanDate
+    };
+
+    document.getElementById('dateModalTitle').textContent = isFutureDirect
+      ? '修改排休日期（尚未到月份，不需審核）'
+      : '申請修改當月排休（需管理者審核）';
+    document.getElementById('dateModalDesc').textContent = `原正常排休日期：${cleanDate}，不可更換到同一天（${cleanDate}）：`;
+    document.getElementById('modalDateInput').value = cleanDate;
+    document.getElementById('modalTypeWrap').classList.add('hidden');
+    document.getElementById('modalSubmitBtn').textContent = isFutureDirect ? '直接更新' : '送出審核';
+    document.getElementById('dateModal').classList.remove('hidden');
+  }
+
+  function openModifyLeaveModal(id, currentDate, currentType) {
+    modalState = {
+      mode: 'modify_leave',
+      targetId: id,
+      currentDate: normalizeDateStr(currentDate),
+      currentType
+    };
+    document.getElementById('dateModalTitle').textContent = '修改假別／日期（需管理者審核）';
+    document.getElementById('dateModalDesc').textContent = `原紀錄：${normalizeDateStr(currentDate)}（${formatLeaveText(currentType)}），不可更換到同一天：`;
+    document.getElementById('modalDateInput').value = normalizeDateStr(currentDate);
+    document.getElementById('modalTypeSelect').value = currentType || '特';
+    document.getElementById('modalTypeWrap').classList.remove('hidden');
+    document.getElementById('modalSubmitBtn').textContent = '送出審核';
+    document.getElementById('dateModal').classList.remove('hidden');
+  }
+
+  function closeDateModal() {
+    modalState = null;
+    document.getElementById('dateModal').classList.add('hidden');
+  }
+
+  async function confirmDateModal() {
+    if (!modalState) return;
+    const newDate = normalizeDateStr(document.getElementById('modalDateInput').value);
+    if (!newDate || !/^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
+      return alert('請輸入有效日期');
+    }
+
+    // 嚴格防呆警告：同日更換（例如 2026-12-21 換到 2026-12-21）立即警告並禁止更換
+    if (newDate === modalState.currentDate) {
+      return alert(`⚠️ 警告：原日期 ${modalState.currentDate} 不可更換到同一天（${newDate}），禁止更換！`);
+    }
+
+    if (modalState.mode === 'direct_v_date') {
+      if (getMonthRelationToCurrent(newDate) !== 'future') {
+        return alert('尚未到月份的排休只能調整至尚未到月份的日期');
+      }
+      const existing = findExistingLeaveOnDate(currentUser.username, newDate, modalState.targetId);
+      if (existing) {
+        return alert(`⚠️ 警告：${newDate} 已有「${formatLeaveText(existing.type)}」紀錄，同一天只能有一種假別，禁止更換！`);
+      }
+
+      const targetId = modalState.targetId;
+      closeDateModal();
+      const res = await apiCall({
+        action: 'updateLeaveDate',
+        id: targetId,
+        username: currentUser.username,
+        newDate
+      });
+      alert(res.msg || (res.ok ? '已更新排休日期' : '更新失敗'));
+      if (res.ok) await refreshData();
+    } else if (modalState.mode === 'adjust_v') {
+      const existing = findExistingLeaveOnDate(currentUser.username, newDate, modalState.targetId);
+      if (existing) {
+        return alert(`⚠️ 警告：${newDate} 已有「${formatLeaveText(existing.type)}」紀錄，同一天只能有一種假別，禁止更換！`);
+      }
+
+      const targetId = modalState.targetId;
+      closeDateModal();
+      const res = await apiCall({
+        action: 'requestLeaveChange',
+        changeType: 'adjust_v',
+        targetId,
+        username: currentUser.username,
+        newDate,
+        newType: 'V'
+      });
+      alert(res.msg || (res.ok ? '修改申請已送出' : '送出失敗'));
+      if (res.ok) await refreshData();
+    } else if (modalState.mode === 'modify_leave') {
+      const newType = document.getElementById('modalTypeSelect').value;
+      const existing = findExistingLeaveOnDate(currentUser.username, newDate, modalState.targetId);
+      if (existing) {
+        return alert(`⚠️ 警告：${newDate} 已有「${formatLeaveText(existing.type)}」紀錄，同一天只能有一種假別，禁止更換！`);
+      }
+
+      const targetId = modalState.targetId;
+      closeDateModal();
+      const res = await apiCall({
+        action: 'requestLeaveChange',
+        changeType: 'modify_leave',
+        targetId,
+        username: currentUser.username,
+        newDate,
+        newType
+      });
+      alert(res.msg || (res.ok ? '修改申請已送出' : '送出失敗'));
+      if (res.ok) await refreshData();
+    }
+  }
+
+  async function requestCancelLeave(id, dateStr, type) {
+    if (!confirm(`確定要申請取消 ${normalizeDateStr(dateStr)} 的「${formatLeaveText(type)}」嗎？\n送出後會保留紀錄並由管理者審核。`)) return;
+    const res = await apiCall({
+      action: 'requestLeaveChange',
+      changeType: 'cancel_leave',
+      targetId: id,
+      username: currentUser.username
+    });
+    alert(res.msg || (res.ok ? '取消申請已送出' : '送出失敗'));
+    if (res.ok) await refreshData();
+  }
+
+  // 刪除自己的正常排休（V）紀錄：當月份（V）不可刪除；僅限尚未到月份可直接刪除
+  async function deleteMyV(id, dateStr) {
+    const cleanDate = normalizeDateStr(dateStr);
+    const rel = getMonthRelationToCurrent(cleanDate);
+    if (rel === 'current') {
+      return alert('⚠️ 警告：當月份的排休（V）不可刪除，請按「修改」送出由管理者審核！');
+    }
+    if (rel === 'past') {
+      return alert('已過月份的排休已鎖定，無法刪除');
+    }
+    if (!confirm(`確定要刪除尚未到月份的排休 ${cleanDate}（V）嗎？此操作不需審核。`)) return;
+    const res = await apiCall({
+      action: 'deleteLeave',
+      id,
+      username: currentUser.username
+    });
+    alert(res.msg || (res.ok ? '已刪除' : '刪除失敗'));
+    if (res.ok) await refreshData();
+  }
+
+  function formatLeaveText(type) {
+    return LEAVE_LABELS[type] || type;
+  }
+
+  function checkRejectedAlerts() {
+    const myReqs = dbData.requests.filter(r => r.username === currentUser.username && r.status === '未通過');
+    const area = document.getElementById('alertArea');
+    if (myReqs.length > 0) {
+      const msgs = myReqs.map(r => `<b>${normalizeDateStr(r.date)} (${formatLeaveText(r.type)})</b>`).join('、');
+      area.innerHTML = `<div class="alert alert-danger">⚠️ <b>退回提示：</b>您有以下申請未通過審核：${msgs}，請重新規劃或聯繫管理者。</div>`;
+    } else {
+      area.innerHTML = '';
+    }
+  }
+
+  function hasPendingChangeForTarget(targetId) {
+    return (dbData.requests || []).some(
+      r => r.status === '待審核' && String(r.targetId || '') === String(targetId)
+    );
+  }
+
+  function renderMyRequests() {
+    const tbody = document.getElementById('myReqTbody');
+    const myReqs = dbData.requests.filter(r => r.username === currentUser.username).reverse();
+
+    tbody.innerHTML = myReqs.map(r => {
+      const cleanDate = normalizeDateStr(r.date);
+      const createdTime24 = formatDateTime24(r.createdAt) || '-';
+      const pendingChange = hasPendingChangeForTarget(r.id);
+
+      let badgeCls = 'badge-wait';
+      if (r.status === '已通過') badgeCls = 'badge-pass';
+      else if (r.status === '未通過') badgeCls = 'badge-reject';
+      else if (r.status === '已取消') badgeCls = 'badge-cancel';
+
+      let statusText = r.type === 'V' && !r.changeType && r.status === '已通過'
+        ? '已匯入排休表'
+        : r.status;
+      if (pendingChange) statusText += '（審核中）';
+
+      let displayType = formatLeaveText(r.type);
+      if (r.changeType === 'adjust_v') {
+        displayType = `修改 → ${normalizeDateStr(r.newDate)}`;
+      } else if (r.changeType === 'modify_leave') {
+        displayType = `修改為 ${normalizeDateStr(r.newDate)}（${formatLeaveText(r.newType)}）`;
+      } else if (r.changeType === 'cancel_leave') {
+        displayType = `取消 ${formatLeaveText(r.type)}`;
+      }
+
+      let actionHtml = '<span style="color:#64748b;font-size:12px;">-</span>';
+      if (r.changeType) {
+        actionHtml = '<span style="color:#64748b;font-size:12px;">變更申請紀錄</span>';
+      } else if (r.type === 'V' && r.status === '已通過') {
+        const rel = getMonthRelationToCurrent(cleanDate);
+        if (rel === 'past') {
+          actionHtml = `<span style="color:#64748b;font-size:12px;">已過月份鎖定</span>`;
+        } else if (rel === 'future') {
+          const delBtn = pendingChange
+            ? `<button type="button" class="btn-gray btn-sm" disabled>審核中</button>`
+            : `<button type="button" class="btn-danger btn-sm" onclick="deleteMyV('${r.id}', '${cleanDate}')">刪除</button>`;
+          const modBtn = pendingChange
+            ? `<button type="button" class="btn-gray btn-sm" disabled>審核中</button>`
+            : `<button type="button" class="btn-warning btn-sm" onclick="openAdjustVModal('${r.id}', '${cleanDate}')">修改</button>`;
+          actionHtml = `${modBtn} ${delBtn}`;
+        } else {
+          // 當月份（rel === 'current'）：排休(V)不可刪除，提供「修改」送出由管理者審核
+          const modBtn = pendingChange
+            ? `<button type="button" class="btn-gray btn-sm" disabled>修改審核中</button>`
+            : `<button type="button" class="btn-warning btn-sm" onclick="openAdjustVModal('${r.id}', '${cleanDate}')">修改</button>`;
+          actionHtml = modBtn;
+        }
+      } else if (r.type !== 'V' && r.status === '已通過') {
+        if (pendingChange) {
+          actionHtml = `<span style="color:#92400e;font-size:12px;">變更/取消審核中</span>`;
+        } else {
+          actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="openModifyLeaveModal('${r.id}', '${cleanDate}', '${r.type}')">修改</button>
+                        <button type="button" class="btn-danger btn-sm" onclick="requestCancelLeave('${r.id}', '${cleanDate}', '${r.type}')">取消</button>`;
+        }
+      }
+
+      return `<tr>
+        <td>${createdTime24}</td>
+        <td>${cleanDate}</td>
+        <td>${displayType}</td>
+        <td><span class="badge ${badgeCls}">${statusText}</span></td>
+        <td>${actionHtml}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="5" style="color:#64748b;">尚無申請紀錄</td></tr>';
+  }
+
+  function getVisibleReviewList() {
+    return (dbData.requests || []).filter(r => r.type !== 'V' || Boolean(r.changeType)).slice().reverse();
+  }
+
+  function updateReviewSelectionUI() {
+    const list = getVisibleReviewList();
+    const countEl = document.getElementById('selectedReviewCount');
+    const selectAllCb = document.getElementById('selectAllReviewCheckbox');
+    if (countEl) countEl.textContent = selectedReviewIds.size;
+    if (selectAllCb) {
+      selectAllCb.checked = list.length > 0 && list.every(r => selectedReviewIds.has(String(r.id)));
+    }
+  }
+
+  function toggleReviewCheckbox(id, checked) {
+    const key = String(id);
+    if (checked) {
+      selectedReviewIds.add(key);
+    } else {
+      selectedReviewIds.delete(key);
+    }
+    updateReviewSelectionUI();
+  }
+
+  function toggleSelectAllReview(checked) {
+    const list = getVisibleReviewList();
+    selectedReviewIds.clear();
+    if (checked) {
+      list.forEach(r => selectedReviewIds.add(String(r.id)));
+    }
+    renderReviewTable();
+  }
+
+  async function batchReviewLeaves(status) {
+    const ids = Array.from(selectedReviewIds);
+    if (ids.length === 0) return alert('請先勾選至少一筆申請！');
+    if (!confirm(`確定要將勾選的 ${ids.length} 筆申請批次標記為「${status}」嗎？`)) return;
+
+    setLoading(true);
+    let successCount = 0;
+    let failCount = 0;
+
+    for (const id of ids) {
+      const res = await apiCall({
+        action: 'reviewLeave',
+        id,
+        status,
+        recordReviewedAt: true
+      }, false);
+      if (res && res.ok) {
+        successCount++;
+      } else {
+        failCount++;
+      }
+    }
+
+    setLoading(false);
+    selectedReviewIds.clear();
+
+    if (failCount === 0) {
+      alert(`已完成 ${successCount} 筆申請的「${status}」批次回覆！`);
+    } else {
+      alert(`批次審核完成：成功 ${successCount} 筆、失敗 ${failCount} 筆。`);
+    }
+    await refreshData();
+  }
+
+  function renderReviewTable() {
+    const tbody = document.getElementById('reviewTbody');
+    const reviewList = (dbData.requests || []).filter(r => r.type !== 'V' || Boolean(r.changeType));
+    const pending = reviewList.filter(r => r.status === '待審核').length;
+    document.getElementById('pendingCount').textContent = pending;
+
+    const list = reviewList.slice().reverse();
+    tbody.innerHTML = list.map(r => {
+      let badgeCls = 'badge-wait';
+      if (r.status === '已通過') badgeCls = 'badge-pass';
+      else if (r.status === '未通過') badgeCls = 'badge-reject';
+      else if (r.status === '已取消') badgeCls = 'badge-cancel';
+
+      const applyTime24 = formatDateTime24(r.createdAt) || '-';
+      const replyTime24 = r.status !== '待審核'
+        ? (formatDateTime24(r.reviewedAt) || getNow24String())
+        : '-';
+      const isChecked = selectedReviewIds.has(String(r.id)) ? 'checked' : '';
+
+      let dateSummary = normalizeDateStr(r.date);
+      let typeSummary = formatLeaveText(r.type);
+      if (r.changeType === 'adjust_v') {
+        dateSummary = `${normalizeDateStr(r.date)} → ${normalizeDateStr(r.newDate)}`;
+        typeSummary = '修改排休（V）';
+      } else if (r.changeType === 'modify_leave') {
+        dateSummary = `${normalizeDateStr(r.date)} → ${normalizeDateStr(r.newDate)}`;
+        typeSummary = `${formatLeaveText(r.type)} → ${formatLeaveText(r.newType)}`;
+      } else if (r.changeType === 'cancel_leave') {
+        dateSummary = `${normalizeDateStr(r.date)}（申請取消）`;
+        typeSummary = `取消 ${formatLeaveText(r.type)}`;
+      }
+
+      return `<tr>
+        <td><input type="checkbox" class="review-row-cb" ${isChecked} onchange="toggleReviewCheckbox('${r.id}', this.checked)"></td>
+        <td>${applyTime24}</td>
+        <td>${r.name}</td>
+        <td>${r.group}</td>
+        <td>${dateSummary}</td>
+        <td>${typeSummary}</td>
+        <td><span class="badge ${badgeCls}">${r.status}</span></td>
+        <td>${replyTime24}</td>
+        <td>
+          <button class="btn-success btn-sm" onclick="reviewLeave('${r.id}', '已通過')">通過</button>
+          <button class="btn-danger btn-sm" onclick="reviewLeave('${r.id}', '未通過')">不通過</button>
+        </td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="9" style="color:#64748b;">目前沒有需要審核的申請</td></tr>';
+
+    updateReviewSelectionUI();
+  }
+
+  async function reviewLeave(id, status) {
+    const res = await apiCall({ action: 'reviewLeave', id, status, recordReviewedAt: true });
+    if (res.ok) {
+      selectedReviewIds.delete(String(id));
+      await refreshData();
+    } else {
+      alert(res.msg);
+    }
+  }
+
+  function renderUsersTable() {
+    const tbody = document.getElementById('usersTbody');
+    tbody.innerHTML = dbData.users.map(u => {
+      return `<tr>
+        <td>${u.username}</td>
+        <td>${u.name}</td>
+        <td>${u.role === 'admin' ? '管理者' : '員工'}</td>
+        <td>
+          <input type="text" id="grp_${u.username}" value="${u.group}" style="width:90px;padding:4px;">
+          <button class="btn-sm" onclick="moveGroup('${u.username}')">儲存組別</button>
+        </td>
+        <td>
+          ${u.username === currentUser.username ? '<span style="color:#64748b;">(自己)</span>' : `<button class="btn-danger btn-sm" onclick="deleteUser('${u.username}')">刪除</button>`}
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function addUser() {
+    const newUsername = document.getElementById('newUser').value.trim();
+    const newPassword = document.getElementById('newPass').value.trim();
+    const newName = document.getElementById('newName').value.trim();
+    const newGroup = document.getElementById('newGroup').value.trim();
+    const newRole = document.getElementById('newRole').value;
+    if (!newUsername || !newPassword || !newName || !newGroup) return alert('請填寫完整人員資料！');
+
+    const res = await apiCall({ action: 'addUser', newUsername, newPassword, newName, newGroup, newRole });
+    alert(res.msg);
+    if (res.ok) {
+      document.getElementById('newUser').value = '';
+      document.getElementById('newPass').value = '';
+      document.getElementById('newName').value = '';
+      document.getElementById('newGroup').value = '';
+      await refreshData();
+    }
+  }
+
+  async function moveGroup(targetUsername) {
+    const newGroup = document.getElementById(`grp_${targetUsername}`).value.trim();
+    if (!newGroup) return alert('組別不能為空');
+    const res = await apiCall({ action: 'updateUserGroup', targetUsername, newGroup });
+    alert(res.msg);
+    if (res.ok) await refreshData();
+  }
+
+  async function deleteUser(targetUsername) {
+    if (!confirm(`確定要刪除帳號 ${targetUsername} 嗎？`)) return;
+    const res = await apiCall({ action: 'deleteUser', targetUsername });
+    alert(res.msg);
+    if (res.ok) await refreshData();
+  }
+</script>
+</body>
+</html>
