@@ -59,6 +59,8 @@
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
     th, td { border: 1px solid var(--border); padding: 6px 4px; text-align: center; white-space: nowrap; }
     th { background: #e2e8f0; position: sticky; top: 0; }
+
+    /* 排假表：姓名欄凍結在最左邊 */
     .schedule-table {
       table-layout: fixed;
       width: max-content;
@@ -80,6 +82,17 @@
       width: 72px;
       min-width: 72px;
       max-width: 72px;
+      position: sticky;
+      left: 0;
+    }
+    .schedule-table th.name-col {
+      background: #e2e8f0;
+      z-index: 3;
+    }
+    .schedule-table td.name-col {
+      background: #ffffff;
+      z-index: 2;
+      box-shadow: 2px 0 4px rgba(15, 23, 42, 0.08);
     }
     .schedule-table th.day-col,
     .schedule-table td.day-col {
@@ -91,10 +104,12 @@
       background: #e2e8f0;
       position: sticky;
       top: 0;
+      z-index: 1;
       line-height: 1.25;
     }
     .schedule-table th.weekend-col { background: #fee2e2; color: #991b1b; }
     .schedule-table th small { display: block; font-size: 11px; font-weight: normal; }
+
     .batch-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
@@ -396,7 +411,6 @@
     return normalizeDateStr(dateStr).startsWith(nextYm + '-');
   }
 
-  // 取得相對於當月的月份關係：'current' | 'future' | 'past' | ''
   function getMonthRelationToCurrent(dateStr) {
     const { currentYm } = getCurrentAndNextYearMonth();
     const ym = normalizeDateStr(dateStr).slice(0, 7);
@@ -907,7 +921,6 @@
     }
   }
 
-  // 修改排休（V）：尚未到月份直接更新（免審核）；當月份則送出修改申請由管理者審核
   function openAdjustVModal(id, currentDate) {
     const cleanDate = normalizeDateStr(currentDate);
     const rel = getMonthRelationToCurrent(cleanDate);
@@ -960,7 +973,6 @@
       return alert('請輸入有效日期');
     }
 
-    // 嚴格防呆警告：同日更換（例如 2026-12-21 換到 2026-12-21）立即警告並禁止更換
     if (newDate === modalState.currentDate) {
       return alert(`⚠️ 警告：原日期 ${modalState.currentDate} 不可更換到同一天（${newDate}），禁止更換！`);
     }
@@ -1036,7 +1048,6 @@
     if (res.ok) await refreshData();
   }
 
-  // 刪除自己的正常排休（V）紀錄：當月份（V）不可刪除；僅限尚未到月份可直接刪除
   async function deleteMyV(id, dateStr) {
     const cleanDate = normalizeDateStr(dateStr);
     const rel = getMonthRelationToCurrent(cleanDate);
@@ -1121,7 +1132,6 @@
             : `<button type="button" class="btn-warning btn-sm" onclick="openAdjustVModal('${r.id}', '${cleanDate}')">修改</button>`;
           actionHtml = `${modBtn} ${delBtn}`;
         } else {
-          // 當月份（rel === 'current'）：排休(V)不可刪除，提供「修改」送出由管理者審核
           const modBtn = pendingChange
             ? `<button type="button" class="btn-gray btn-sm" disabled>修改審核中</button>`
             : `<button type="button" class="btn-warning btn-sm" onclick="openAdjustVModal('${r.id}', '${cleanDate}')">修改</button>`;
