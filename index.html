@@ -132,19 +132,28 @@
 
     .batch-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
-      gap: 8px;
-      margin: 12px 0;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 6px;
+      margin: 10px 0;
     }
     .day-pick-btn {
       background: #f8fafc;
       color: #0f172a;
       border: 1px solid var(--border);
-      padding: 8px 4px;
+      padding: 6px 4px;
       border-radius: 6px;
-      font-size: 13px;
-      line-height: 1.25;
+      font-size: 12px;
+      line-height: 1.2;
       font-weight: 600;
+      white-space: nowrap;
+      height: auto;
+      min-height: 40px;
+    }
+    .day-pick-btn small {
+      display: block;
+      font-size: 10px;
+      font-weight: 500;
+      opacity: 0.85;
     }
     .day-pick-btn.weekend-pick {
       background: #fef2f2;
@@ -590,6 +599,13 @@
     return str;
   }
 
+  function formatShortDate(dateStr) {
+    const norm = normalizeDateStr(dateStr);
+    const parts = norm.split('-');
+    if (parts.length !== 3) return norm;
+    return `${Number(parts[1])}/${Number(parts[2])}`;
+  }
+
   function findExistingLeaveOnDate(username, dateStr, excludeId = '') {
     const cleanUser = String(username || '').trim();
     const cleanDate = normalizeDateStr(dateStr);
@@ -647,7 +663,7 @@
         <td>${escapeHtml(item.time)}</td>
         <td>${escapeHtml(item.adminName)}</td>
         <td>${escapeHtml(item.targetName)} (${escapeHtml(item.targetGroup)})</td>
-        <td>${escapeHtml(item.date)}</td>
+        <td>${escapeHtml(formatShortDate(item.date))}</td>
         <td>${escapeHtml(item.fromType || '空白')} → ${escapeHtml(item.toType || '空白')}${item.reason ? `（${escapeHtml(item.reason)}）` : ''}</td>
         <td><span class="badge ${item.synced ? 'badge-pass' : 'badge-wait'}">${item.synced ? '已同步 GAS' : '僅本機提示'}</span></td>
       </tr>
@@ -842,7 +858,8 @@
       if (dow === 0 || dow === 6) cls.push('weekend-pick');
       if (adminPickedDays.has(dateStr)) cls.push('selected');
       const mark = username ? (leaveMap[`${username}_${dateStr}`] || '') : '';
-      html += `<button type="button" class="${cls.join(' ')}" onclick="toggleAdminPickedDay('${dateStr}')">${month}/${d}<br><small>(${weekNames[dow]})${mark ? '·' + escapeHtml(mark) : ''}</small></button>`;
+      const sub = mark ? `${weekNames[dow]} · ${escapeHtml(mark)}` : `${weekNames[dow]}`;
+      html += `<button type="button" class="${cls.join(' ')}" onclick="toggleAdminPickedDay('${dateStr}')">${d}日<small>${sub}</small></button>`;
     }
     box.innerHTML = html;
   }
@@ -903,7 +920,8 @@
     const newType = mode === 'clear' ? '' : document.getElementById('batchLeaveType').value;
     const reason = document.getElementById('batchReasonInput').value.trim();
     const label = mode === 'clear' ? '刪除／清除' : `新增／覆蓋為「${newType}」`;
-    if (!confirm(`確定將 ${userObj.name} 的 ${days.length} 天（${days.join('、')}）批次${label}嗎？`)) return;
+    const shortList = days.map(formatShortDate).join('、');
+    if (!confirm(`確定將 ${userObj.name} 的 ${days.length} 天（${shortList}）批次${label}嗎？`)) return;
 
     const edits = days.map(date => ({
       username: userObj.username, name: userObj.name, group: userObj.group, date, oldType: '', newType
@@ -974,7 +992,7 @@
       if (isWeekend) classes.push('weekend-pick');
       if (isSelected) classes.push('selected');
 
-      html += `<button type="button" class="${classes.join(' ')}" onclick="toggleBatchDate('${dateStr}')">${month}/${d}<br><small>(${weekLabel})</small></button>`;
+      html += `<button type="button" class="${classes.join(' ')}" onclick="toggleBatchDate('${dateStr}')">${d}日<small>${weekLabel}</small></button>`;
     }
 
     document.getElementById('batchCalendarGrid').innerHTML = html;
@@ -1004,7 +1022,7 @@
     if (!summaryEl) return;
     const sorted = Array.from(selectedBatchDates).sort();
     summaryEl.textContent = sorted.length > 0
-      ? `共 ${sorted.length} 天：${sorted.join('、')}`
+      ? `共 ${sorted.length} 天：${sorted.map(formatShortDate).join('、')}`
       : '尚未選取';
   }
 
@@ -1017,7 +1035,7 @@
       ? dates.filter(d => !isNextMonthDate(d))
       : [];
     if (nonNextMonthDates.length > 0) {
-      return alert(`員工端僅能勾選下個月（${nextSlashYm}）的正常排休，請移除非下個月日期：${nonNextMonthDates.join('、')}`);
+      return alert(`員工端僅能勾選下個月（${nextSlashYm}）的正常排休，請移除非下個月日期：${nonNextMonthDates.map(formatShortDate).join('、')}`);
     }
 
     const validDates = [];
@@ -1027,7 +1045,7 @@
       const normDate = normalizeDateStr(date);
       const existing = findExistingLeaveOnDate(currentUser.username, normDate);
       if (existing) {
-        conflictMsgs.push(`${normDate}（已有 ${existing.type}）`);
+        conflictMsgs.push(`${formatShortDate(normDate)}（${existing.type}）`);
       } else {
         validDates.push(normDate);
       }
@@ -1037,9 +1055,10 @@
       return alert(`所選日期皆已有假別紀錄，同一天只能有一種假別：\n${conflictMsgs.join('、')}`);
     }
 
+    const shortValid = validDates.map(formatShortDate).join('、');
     const confirmMsg = conflictMsgs.length > 0
-      ? `以下日期已有假別，將自動跳過：\n${conflictMsgs.join('、')}\n\n確定要將其餘 ${validDates.length} 天批次匯入「V（正常排休）」嗎？\n${validDates.join('、')}`
-      : `確定要將以下 ${validDates.length} 個日期批次匯入排休表「V（正常排休）」嗎？\n${validDates.join('、')}`;
+      ? `以下日期已有假別，將自動跳過：\n${conflictMsgs.join('、')}\n\n確定要將其餘 ${validDates.length} 天批次匯入「V（正常排休）」嗎？\n${shortValid}`
+      : `確定要將以下 ${validDates.length} 個日期批次匯入排休表「V（正常排休）」嗎？\n${shortValid}`;
 
     if (!confirm(confirmMsg)) return;
 
@@ -1168,7 +1187,7 @@
           if (isAdmin) {
             classes.push('admin-editable-cell');
             if (hasPending) classes.push('has-pending-dot');
-            const titleText = `${u.name} ${dateStr}：${lType || '空白'}${hasPending ? '（有待審核申請）' : ''} — 點擊修改`;
+            const titleText = `${u.name} ${formatShortDate(dateStr)}：${lType || '空白'}${hasPending ? '（有待審核申請）' : ''} — 點擊修改`;
             html += `<td class="${classes.join(' ')}" title="${escapeHtml(titleText)}" onclick="openAdminCellModal('${escapeHtml(u.username)}', '${escapeHtml(u.name)}', '${escapeHtml(grp)}', '${dateStr}', '${escapeHtml(lType)}')">${escapeHtml(lType)}</td>`;
           } else {
             html += `<td class="${classes.join(' ')}">${escapeHtml(lType)}</td>`;
@@ -1189,7 +1208,7 @@
     adminCellState = { username, name, group, date: dateStr, currentType: currentType || '', pendingList };
 
     document.getElementById('adminCellDesc').textContent =
-      `員工：${name}（${group}）｜ 日期：${dateStr} ｜ 目前假別：${currentType ? formatLeaveText(currentType) : '空白'}`;
+      `員工：${name}（${group}）｜ 日期：${formatShortDate(dateStr)} ｜ 目前假別：${currentType ? formatLeaveText(currentType) : '空白'}`;
     document.getElementById('adminCellTypeSelect').value = currentType || '';
     document.getElementById('adminCellReason').value = '';
 
@@ -1200,7 +1219,7 @@
 
     if (pendingList.length > 0) {
       noticeEl.classList.remove('hidden');
-      noticeEl.textContent = `⚠️ 此員工於 ${dateStr} 有 ${pendingList.length} 筆「待審核」申請，修改假表時可同步處理審核狀態。`;
+      noticeEl.textContent = `⚠️ 此員工於 ${formatShortDate(dateStr)} 有 ${pendingList.length} 筆「待審核」申請，修改假表時可同步處理審核狀態。`;
       syncWrap.classList.remove('hidden');
       syncCheckbox.checked = true;
       syncLabel.textContent = '同步將該日待審核申請標記為「已通過」（若選空白則為「已取消」）';
@@ -1259,7 +1278,7 @@
     });
 
     if (synced) {
-      alert(res.msg || `已更新 ${name} 於 ${date} 的假表為「${newType || '空白'}」！`);
+      alert(res.msg || `已更新 ${name} 於 ${formatShortDate(date)} 的假表為「${newType || '空白'}」！`);
       await refreshData();
     } else {
       alert(res?.msg || '後端尚未支援 adminEditSchedule 或寫入失敗，請確認 Google Apps Script 是否已更新並重新部署。');
@@ -1315,7 +1334,7 @@
     if (!date) return alert('請選擇請假日期');
 
     const existing = findExistingLeaveOnDate(currentUser.username, date);
-    if (existing) return alert(`${date} 已有「${formatLeaveText(existing.type)}」紀錄，同一天只能有一種假別！`);
+    if (existing) return alert(`${formatShortDate(date)} 已有「${formatLeaveText(existing.type)}」紀錄，同一天只能有一種假別！`);
 
     const res = await apiCall({
       action: 'submitLeave', username: currentUser.username, name: currentUser.name,
@@ -1333,7 +1352,7 @@
     const isFutureDirect = rel === 'future';
     modalState = { mode: isFutureDirect ? 'direct_v_date' : 'adjust_v', targetId: id, currentDate: cleanDate };
     document.getElementById('dateModalTitle').textContent = isFutureDirect ? '修改排休日期（尚未到月份，不需審核）' : '申請修改當月排休（需管理者審核）';
-    document.getElementById('dateModalDesc').textContent = `原正常排休日期：${cleanDate}，不可更換到同一天（${cleanDate}）：`;
+    document.getElementById('dateModalDesc').textContent = `原正常排休日期：${formatShortDate(cleanDate)}，不可更換到同一天：`;
     document.getElementById('modalDateInput').value = cleanDate;
     document.getElementById('modalTypeWrap').classList.add('hidden');
     document.getElementById('modalSubmitBtn').textContent = isFutureDirect ? '直接更新' : '送出審核';
@@ -1343,7 +1362,7 @@
   function openModifyLeaveModal(id, currentDate, currentType) {
     modalState = { mode: 'modify_leave', targetId: id, currentDate: normalizeDateStr(currentDate), currentType };
     document.getElementById('dateModalTitle').textContent = '修改假別／日期（需管理者審核）';
-    document.getElementById('dateModalDesc').textContent = `原紀錄：${normalizeDateStr(currentDate)}（${formatLeaveText(currentType)}），不可更換到同一天：`;
+    document.getElementById('dateModalDesc').textContent = `原紀錄：${formatShortDate(currentDate)}（${formatLeaveText(currentType)}），不可更換到同一天：`;
     document.getElementById('modalDateInput').value = normalizeDateStr(currentDate);
     document.getElementById('modalTypeSelect').value = currentType || '特';
     document.getElementById('modalTypeWrap').classList.remove('hidden');
@@ -1360,13 +1379,13 @@
     if (!modalState) return;
     const newDate = normalizeDateStr(document.getElementById('modalDateInput').value);
     if (!newDate || !/^\d{4}-\d{2}-\d{2}$/.test(newDate)) return alert('請輸入有效日期');
-    if (newDate === modalState.currentDate) return alert(`⚠️ 警告：原日期 ${modalState.currentDate} 不可更換到同一天（${newDate}），禁止更換！`);
+    if (newDate === modalState.currentDate) return alert(`⚠️ 警告：原日期 ${formatShortDate(modalState.currentDate)} 不可更換到同一天，禁止更換！`);
 
     if (modalState.mode === 'direct_v_date' && getMonthRelationToCurrent(newDate) !== 'future') {
       return alert('尚未到月份的排休只能調整至尚未到月份的日期');
     }
     const existing = findExistingLeaveOnDate(currentUser.username, newDate, modalState.targetId);
-    if (existing) return alert(`⚠️ 警告：${newDate} 已有「${formatLeaveText(existing.type)}」紀錄，同一天只能有一種假別，禁止更換！`);
+    if (existing) return alert(`⚠️ 警告：${formatShortDate(newDate)} 已有「${formatLeaveText(existing.type)}」紀錄，同一天只能有一種假別，禁止更換！`);
 
     const targetId = modalState.targetId;
     const mode = modalState.mode;
@@ -1381,7 +1400,7 @@
   }
 
   async function requestCancelLeave(id, dateStr, type) {
-    if (!confirm(`確定要申請取消 ${normalizeDateStr(dateStr)} 的「${formatLeaveText(type)}」嗎？\n送出後會保留紀錄並由管理者審核。`)) return;
+    if (!confirm(`確定要申請取消 ${formatShortDate(dateStr)} 的「${formatLeaveText(type)}」嗎？\n送出後會保留紀錄並由管理者審核。`)) return;
     const res = await apiCall({ action: 'requestLeaveChange', changeType: 'cancel_leave', targetId: id, username: currentUser.username });
     alert(res.msg || (res.ok ? '取消申請已送出' : '送出失敗'));
     if (res.ok) await refreshData();
@@ -1392,7 +1411,7 @@
     const rel = getMonthRelationToCurrent(cleanDate);
     if (rel === 'current') return alert('⚠️ 警告：當月份的排休（V）不可刪除，請按「修改」送出由管理者審核！');
     if (rel === 'past') return alert('已過月份的排休已鎖定，無法刪除');
-    if (!confirm(`確定要刪除尚未到月份的排休 ${cleanDate}（V）嗎？此操作不需審核。`)) return;
+    if (!confirm(`確定要刪除尚未到月份的排休 ${formatShortDate(cleanDate)}（V）嗎？此操作不需審核。`)) return;
     const res = await apiCall({ action: 'deleteLeave', id, username: currentUser.username });
     alert(res.msg || (res.ok ? '已刪除' : '刪除失敗'));
     if (res.ok) await refreshData();
@@ -1404,7 +1423,7 @@
     const myReqs = dbData.requests.filter(r => r.username === currentUser.username && r.status === '未通過');
     const area = document.getElementById('alertArea');
     if (myReqs.length > 0) {
-      const msgs = myReqs.map(r => `<b>${escapeHtml(normalizeDateStr(r.date))} (${escapeHtml(formatLeaveText(r.type))})</b>`).join('、');
+      const msgs = myReqs.map(r => `<b>${escapeHtml(formatShortDate(r.date))} (${escapeHtml(formatLeaveText(r.type))})</b>`).join('、');
       area.innerHTML = `<div class="alert alert-danger">⚠️ <b>退回提示：</b>您有以下申請未通過審核：${msgs}，請重新規劃或聯繫管理者。</div>`;
     } else {
       area.innerHTML = '';
@@ -1428,8 +1447,8 @@
       if (pendingChange) statusText += '（審核中）';
 
       let displayType = formatLeaveText(r.type);
-      if (r.changeType === 'adjust_v') displayType = `修改 → ${normalizeDateStr(r.newDate)}`;
-      else if (r.changeType === 'modify_leave') displayType = `修改為 ${normalizeDateStr(r.newDate)}（${formatLeaveText(r.newType)}）`;
+      if (r.changeType === 'adjust_v') displayType = `修改 → ${formatShortDate(r.newDate)}`;
+      else if (r.changeType === 'modify_leave') displayType = `修改為 ${formatShortDate(r.newDate)}（${formatLeaveText(r.newType)}）`;
       else if (r.changeType === 'cancel_leave') displayType = `取消 ${formatLeaveText(r.type)}`;
 
       let actionHtml = '<span style="color:#64748b;font-size:12px;">-</span>';
@@ -1444,7 +1463,7 @@
 
       return `<tr>
         <td>${escapeHtml(createdTime24)}</td>
-        <td>${escapeHtml(cleanDate)}</td>
+        <td>${escapeHtml(formatShortDate(cleanDate))}</td>
         <td>${escapeHtml(displayType)}</td>
         <td><span class="badge ${badgeCls}">${escapeHtml(statusText)}</span></td>
         <td>${actionHtml}</td>
@@ -1502,11 +1521,11 @@
       const replyTime24 = r.status !== '待審核' ? (formatDateTime24(r.reviewedAt) || getNow24String()) : '-';
       const isChecked = selectedReviewIds.has(String(r.id)) ? 'checked' : '';
 
-      let dateSummary = normalizeDateStr(r.date);
+      let dateSummary = formatShortDate(r.date);
       let typeSummary = formatLeaveText(r.type);
-      if (r.changeType === 'adjust_v') { dateSummary = `${normalizeDateStr(r.date)} → ${normalizeDateStr(r.newDate)}`; typeSummary = '修改排休（V）'; }
-      else if (r.changeType === 'modify_leave') { dateSummary = `${normalizeDateStr(r.date)} → ${normalizeDateStr(r.newDate)}`; typeSummary = `${formatLeaveText(r.type)} → ${formatLeaveText(r.newType)}`; }
-      else if (r.changeType === 'cancel_leave') { dateSummary = `${normalizeDateStr(r.date)}（申請取消）`; typeSummary = `取消 ${formatLeaveText(r.type)}`; }
+      if (r.changeType === 'adjust_v') { dateSummary = `${formatShortDate(r.date)} → ${formatShortDate(r.newDate)}`; typeSummary = '修改排休（V）'; }
+      else if (r.changeType === 'modify_leave') { dateSummary = `${formatShortDate(r.date)} → ${formatShortDate(r.newDate)}`; typeSummary = `${formatLeaveText(r.type)} → ${formatLeaveText(r.newType)}`; }
+      else if (r.changeType === 'cancel_leave') { dateSummary = `${formatShortDate(r.date)}（申請取消）`; typeSummary = `取消 ${formatLeaveText(r.type)}`; }
 
       return `<tr>
         <td><input type="checkbox" class="review-row-cb" ${isChecked} onchange="toggleReviewCheckbox('${r.id}', this.checked)"></td>
