@@ -100,6 +100,26 @@
       min-width: 34px;
       max-width: 34px;
     }
+    .schedule-table td.admin-editable-cell {
+      cursor: pointer;
+      position: relative;
+      transition: box-shadow 0.12s ease, transform 0.08s ease;
+    }
+    .schedule-table td.admin-editable-cell:hover {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+      z-index: 1;
+    }
+    .schedule-table td.has-pending-dot::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--warning);
+    }
     .schedule-table th {
       background: #e2e8f0;
       position: sticky;
@@ -148,6 +168,7 @@
     .login-box button { width: 100%; }
     .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
     .alert-danger { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
+    .alert-info { background: #eff6ff; color: #1e3a8a; border: 1px solid #93c5fd; }
     .loading-mask { position: fixed; inset: 0; background: rgba(255,255,255,0.65); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; z-index: 999; }
 
     /* 假別代號配色：皆為黑字搭配指定底色 */
@@ -250,8 +271,31 @@
         <span class="badge leave-cell-病">病 病假</span>
         <span class="badge leave-cell-月">月 生理假</span>
         <span class="badge leave-cell-臨">臨 其他</span>
+        <span id="adminScheduleHint" class="hidden" style="margin-left:8px;color:#1d4ed8;font-weight:600;">
+          💡 管理者可直接點擊任一日期儲存格修改假別或清除；右上角黃點表示該日有待審核申請。
+        </span>
       </div>
       <div id="scheduleContainer"></div>
+      <details id="adminAuditDetails" class="hidden" style="margin-top:14px;">
+        <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#334155;">
+          📜 管理者改假操作紀錄（本機快取，最多 200 筆）
+        </summary>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>時間</th>
+                <th>管理者</th>
+                <th>員工</th>
+                <th>日期</th>
+                <th>變更內容</th>
+                <th>同步狀態</th>
+              </tr>
+            </thead>
+            <tbody id="adminAuditTbody"></tbody>
+          </table>
+        </div>
+      </details>
     </div>
 
     <!-- 管理者：審核區塊（支援多筆勾選批次回覆） -->
@@ -370,9 +414,48 @@
   </div>
 </div>
 
+<!-- 管理者直接修改假表儲存格視窗 -->
+<div id="adminCellModal" class="hidden" style="position:fixed;inset:0;background:rgba(15,23,42,0.5);display:flex;align-items:center;justify-content:center;z-index:1001;padding:12px;">
+  <div class="card" style="max-width:400px;width:100%;margin:0;">
+    <h3 style="margin-bottom:8px;">🛠️ 管理者直接修改假表</h3>
+    <p id="adminCellDesc" style="font-size:13px;color:#334155;margin:0 0 12px;"></p>
+    <div id="adminCellPendingNotice" class="alert alert-info hidden" style="margin-bottom:12px;"></div>
+    <div style="margin-bottom:12px;">
+      <label style="display:block;font-size:13px;margin-bottom:4px;">設定假別（選空白即清除）</label>
+      <select id="adminCellTypeSelect" style="width:100%;">
+        <option value="">（空白／清除該日假別）</option>
+        <option value="V">V（正常排休）</option>
+        <option value="特">特（特休）</option>
+        <option value="事">事（事假）</option>
+        <option value="病">病（病假）</option>
+        <option value="月">月（生理假）</option>
+        <option value="臨">臨（其他）</option>
+      </select>
+    </div>
+    <div id="adminSyncPendingWrap" class="hidden" style="margin-bottom:12px;">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#1e293b;cursor:pointer;">
+        <input type="checkbox" id="adminSyncPendingCheckbox" checked>
+        <span id="adminSyncPendingLabel">同步將該日待審核申請標記為「已通過」</span>
+      </label>
+    </div>
+    <div style="margin-bottom:14px;">
+      <label style="display:block;font-size:13px;margin-bottom:4px;">備註／原因（選填，留存稽核）</label>
+      <input type="text" id="adminCellReason" placeholder="例如：主管代改、調班補登" style="width:100%;">
+    </div>
+    <div class="row" style="justify-content:space-between;">
+      <button type="button" class="btn-danger btn-sm" onclick="clearAdminCellDirect()">清除此格</button>
+      <div class="row">
+        <button type="button" class="btn-gray btn-sm" onclick="closeAdminCellModal()">取消</button>
+        <button type="button" class="btn-success btn-sm" onclick="saveAdminCellDirect()">儲存並同步</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
   // ⚠️ 請將下方引號內的網址換成您 Google Apps Script 部署後的網頁應用程式網址 (/exec)
   const API_URL = 'https://script.google.com/macros/s/AKfycbzQl-uM-_BmLiD2E5qKF94Iq_-DKuDnS8kFH2GFx9hE52iNRosGHHtjPr9eSKW-LheF9w/exec';
+  const AUDIT_STORAGE_KEY = 'leave_sys_admin_audit_logs';
 
   const LEAVE_LABELS = {
     'V': 'V（正常排休）',
@@ -388,6 +471,7 @@
   let selectedBatchDates = new Set();
   let selectedReviewIds = new Set();
   let modalState = null;
+  let adminCellState = null;
 
   function getCurrentAndNextYearMonth() {
     const now = new Date();
@@ -476,6 +560,57 @@
     }) || null;
   }
 
+  function getPendingRequestsOnDate(username, dateStr) {
+    const cleanUser = String(username || '').trim();
+    const cleanDate = normalizeDateStr(dateStr);
+    return (dbData.requests || []).filter(r => {
+      if (String(r.status || '').trim() !== '待審核') return false;
+      const rUser = String(r.username || '').trim();
+      const rDate = normalizeDateStr(r.date);
+      const rNewDate = normalizeDateStr(r.newDate);
+      return rUser === cleanUser && (rDate === cleanDate || rNewDate === cleanDate);
+    });
+  }
+
+  function loadAuditLogs() {
+    try {
+      const raw = localStorage.getItem(AUDIT_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function appendAuditLog(entry) {
+    const logs = loadAuditLogs();
+    logs.unshift(entry);
+    localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(logs.slice(0, 200)));
+    renderAuditLogs();
+  }
+
+  function renderAuditLogs() {
+    const detailsEl = document.getElementById('adminAuditDetails');
+    const tbody = document.getElementById('adminAuditTbody');
+    if (!detailsEl || !tbody) return;
+
+    const isAdmin = currentUser && currentUser.role === 'admin';
+    detailsEl.classList.toggle('hidden', !isAdmin);
+    if (!isAdmin) return;
+
+    const logs = loadAuditLogs();
+    tbody.innerHTML = logs.map(item => `
+      <tr>
+        <td>${item.time}</td>
+        <td>${item.adminName}</td>
+        <td>${item.targetName} (${item.targetGroup})</td>
+        <td>${item.date}</td>
+        <td>${item.fromType || '空白'} → ${item.toType || '空白'}${item.reason ? `（${item.reason}）` : ''}</td>
+        <td><span class="badge ${item.synced ? 'badge-pass' : 'badge-wait'}">${item.synced ? '已同步 GAS' : '僅本機提示'}</span></td>
+      </tr>
+    `).join('') || '<tr><td colspan="6" style="color:#64748b;">尚無管理者改假紀錄</td></tr>';
+  }
+
   const today = new Date();
   const { currentYm, nextYm, nextSlashYm } = getCurrentAndNextYearMonth();
   document.getElementById('monthPicker').value = currentYm;
@@ -545,7 +680,7 @@
     document.getElementById('mainView').classList.remove('hidden');
     document.getElementById('welcomeText').textContent = `你好，${currentUser.name} (${currentUser.username})`;
     document.getElementById('roleText').textContent = currentUser.role === 'admin'
-      ? '身份：系統管理者（可查看全部組別、審核與匯出 CSV）'
+      ? '身份：系統管理者（可查看全部組別、直接改假表、審核與匯出 CSV）'
       : `身份：一般員工 ｜ 所屬組別：${currentUser.group}`;
 
     const isAdmin = currentUser.role === 'admin';
@@ -554,6 +689,7 @@
     document.getElementById('myReqCard').classList.toggle('hidden', isAdmin);
     document.getElementById('adminTabs').classList.toggle('hidden', !isAdmin);
     document.getElementById('exportCsvBtn').classList.toggle('hidden', !isAdmin);
+    document.getElementById('adminScheduleHint').classList.toggle('hidden', !isAdmin);
 
     if (!isAdmin) {
       document.getElementById('scheduleTitle').textContent = `📅 ${currentUser.group} 排假表（V 直接匯入顯示，假別需審核通過）`;
@@ -564,6 +700,7 @@
       document.getElementById('scheduleTitle').textContent = `📅 全部分組排假表（V 直接匯入顯示，假別需審核通過）`;
     }
 
+    renderAuditLogs();
     await refreshData();
   }
 
@@ -593,6 +730,7 @@
       selectedReviewIds = new Set(Array.from(selectedReviewIds).filter(id => validIds.has(String(id))));
       renderReviewTable();
       renderUsersTable();
+      renderAuditLogs();
     } else {
       renderMyRequests();
       checkRejectedAlerts();
@@ -779,12 +917,21 @@
     const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
 
     const leaveMap = {};
+    const pendingMap = {};
+
     (dbData.requests || []).forEach(r => {
+      const rUser = String(r.username || '').trim();
+      const rDate = normalizeDateStr(r.date);
+      const rNewDate = normalizeDateStr(r.newDate);
+      const rStatus = String(r.status || '').trim();
+
+      if (rStatus === '待審核') {
+        if (rDate) pendingMap[`${rUser}_${rDate}`] = true;
+        if (rNewDate) pendingMap[`${rUser}_${rNewDate}`] = true;
+      }
+
       if (r.changeType) return;
       const rType = String(r.type || '').trim();
-      const rDate = normalizeDateStr(r.date);
-      const rUser = String(r.username || '').trim();
-      const rStatus = String(r.status || '').trim();
       if (rStatus === '已取消' || rStatus === '未通過') return;
       if (rType === 'V' || rStatus === '已通過') {
         leaveMap[`${rUser}_${rDate}`] = rType;
@@ -799,13 +946,14 @@
       grouped[grpName].push(u);
     });
 
-    return { ym, year, month, daysInMonth, weekNames, leaveMap, grouped };
+    return { ym, year, month, daysInMonth, weekNames, leaveMap, pendingMap, grouped };
   }
 
   function renderSchedule() {
     const data = buildScheduleMatrixData();
     if (!data) return;
-    const { year, month, daysInMonth, weekNames, leaveMap, grouped } = data;
+    const { year, month, daysInMonth, weekNames, leaveMap, pendingMap, grouped } = data;
+    const isAdmin = currentUser && currentUser.role === 'admin';
 
     let html = '';
     const groups = Object.keys(grouped).sort();
@@ -828,9 +976,19 @@
         html += `<tr><td class="name-col"><strong>${u.name}</strong></td>`;
         for (let d = 1; d <= daysInMonth; d++) {
           const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-          const lType = leaveMap[`${String(u.username || '').trim()}_${dateStr}`] || '';
-          const leaveCls = lType ? ` leave-cell-${lType}` : '';
-          html += `<td class="day-col${leaveCls}">${lType}</td>`;
+          const key = `${String(u.username || '').trim()}_${dateStr}`;
+          const lType = leaveMap[key] || '';
+          const hasPending = Boolean(pendingMap[key]);
+          const classes = ['day-col'];
+          if (lType) classes.push(`leave-cell-${lType}`);
+          if (isAdmin) {
+            classes.push('admin-editable-cell');
+            if (hasPending) classes.push('has-pending-dot');
+            const titleText = `${u.name} ${dateStr}：${lType || '空白'}${hasPending ? '（有待審核申請）' : ''} — 點擊修改`;
+            html += `<td class="${classes.join(' ')}" title="${titleText}" onclick="openAdminCellModal('${u.username}', '${u.name}', '${grp}', '${dateStr}', '${lType}')">${lType}</td>`;
+          } else {
+            html += `<td class="${classes.join(' ')}">${lType}</td>`;
+          }
         }
         html += `</tr>`;
       });
@@ -839,6 +997,153 @@
     });
 
     document.getElementById('scheduleContainer').innerHTML = html;
+  }
+
+  function openAdminCellModal(username, name, group, dateStr, currentType) {
+    if (!currentUser || currentUser.role !== 'admin') return;
+    const pendingList = getPendingRequestsOnDate(username, dateStr);
+    adminCellState = {
+      username,
+      name,
+      group,
+      date: dateStr,
+      currentType: currentType || '',
+      pendingList
+    };
+
+    document.getElementById('adminCellDesc').textContent =
+      `員工：${name}（${group}）｜ 日期：${dateStr} ｜ 目前假別：${currentType ? formatLeaveText(currentType) : '空白'}`;
+    document.getElementById('adminCellTypeSelect').value = currentType || '';
+    document.getElementById('adminCellReason').value = '';
+
+    const noticeEl = document.getElementById('adminCellPendingNotice');
+    const syncWrap = document.getElementById('adminSyncPendingWrap');
+    const syncCheckbox = document.getElementById('adminSyncPendingCheckbox');
+    const syncLabel = document.getElementById('adminSyncPendingLabel');
+
+    if (pendingList.length > 0) {
+      noticeEl.classList.remove('hidden');
+      noticeEl.textContent = `⚠️ 此員工於 ${dateStr} 有 ${pendingList.length} 筆「待審核」申請，修改假表時可同步處理審核狀態。`;
+      syncWrap.classList.remove('hidden');
+      syncCheckbox.checked = true;
+      syncLabel.textContent = '同步將該日待審核申請標記為「已通過」（若選空白則為「已取消」）';
+    } else {
+      noticeEl.classList.add('hidden');
+      syncWrap.classList.add('hidden');
+      syncCheckbox.checked = false;
+    }
+
+    document.getElementById('adminCellModal').classList.remove('hidden');
+  }
+
+  function closeAdminCellModal() {
+    adminCellState = null;
+    document.getElementById('adminCellModal').classList.add('hidden');
+  }
+
+  async function clearAdminCellDirect() {
+    if (!adminCellState) return;
+    document.getElementById('adminCellTypeSelect').value = '';
+    await saveAdminCellDirect();
+  }
+
+  async function saveAdminCellDirect() {
+    if (!adminCellState || !currentUser || currentUser.role !== 'admin') return;
+    const newType = document.getElementById('adminCellTypeSelect').value;
+    const reason = document.getElementById('adminCellReason').value.trim();
+    const syncPending = document.getElementById('adminSyncPendingCheckbox').checked;
+    const { username, name, group, date, currentType, pendingList } = adminCellState;
+
+    if (newType === currentType && pendingList.length === 0) {
+      closeAdminCellModal();
+      return;
+    }
+
+    const pendingStatusTarget = newType === '' ? '已取消' : '已通過';
+    const pendingIds = (syncPending && pendingList.length > 0)
+      ? pendingList.map(r => r.id)
+      : [];
+
+    closeAdminCellModal();
+
+    const res = await apiCall({
+      action: 'adminEditSchedule',
+      adminUsername: currentUser.username,
+      adminName: currentUser.name,
+      username,
+      name,
+      group,
+      date,
+      oldType: currentType,
+      newType,
+      reason,
+      syncPendingIds: pendingIds,
+      pendingStatusTarget
+    });
+
+    const synced = Boolean(res && res.ok);
+    if (synced) {
+      // 同步本地快取與審核狀態
+      const now24 = getNow24String();
+      dbData.requests = (dbData.requests || []).map(r => {
+        if (pendingIds.includes(r.id)) {
+          return { ...r, status: pendingStatusTarget, reviewedAt: now24 };
+        }
+        return r;
+      });
+      // 移除該日舊的核准/V 紀錄再寫入新值（若 newType 非空）
+      dbData.requests = (dbData.requests || []).filter(r => {
+        if (r.changeType) return true;
+        const sameUserAndDate = String(r.username || '').trim() === username && normalizeDateStr(r.date) === date;
+        if (!sameUserAndDate) return true;
+        return r.status === '未通過' || r.status === '已取消';
+      });
+      if (newType) {
+        dbData.requests.push({
+          id: 'admin_' + username + '_' + date + '_' + Date.now(),
+          username,
+          name,
+          group,
+          date,
+          type: newType,
+          status: '已通過',
+          createdAt: now24,
+          reviewedAt: now24,
+          editedByAdmin: currentUser.username,
+          reason
+        });
+      }
+
+      appendAuditLog({
+        time: now24,
+        adminName: currentUser.name,
+        targetName: name,
+        targetGroup: group,
+        date,
+        fromType: currentType,
+        toType: newType,
+        reason,
+        synced: true
+      });
+
+      alert(res.msg || `已更新 ${name} 於 ${date} 的假表為「${newType || '空白'}」！`);
+      renderSchedule();
+      renderReviewTable();
+      await refreshData();
+    } else {
+      appendAuditLog({
+        time: getNow24String(),
+        adminName: currentUser.name,
+        targetName: name,
+        targetGroup: group,
+        date,
+        fromType: currentType,
+        toType: newType,
+        reason,
+        synced: false
+      });
+      alert(res?.msg || '後端尚未支援 adminEditSchedule 或寫入失敗，請確認 Google Apps Script 是否已更新並重新部署。');
+    }
   }
 
   function escapeCsvCell(val) {
