@@ -371,7 +371,7 @@
         <input type="text" id="newUser" placeholder="帳號">
         <input type="text" id="newPass" placeholder="密碼">
         <input type="text" id="newName" placeholder="姓名">
-        <input type="text" id="newGroup" placeholder="組別 (如 A組、B組)">
+        <input type="text" id="newGroup" placeholder="組別 (如 A、B、C、D)">
         <select id="newRole">
           <option value="user">一般員工</option>
           <option value="admin">管理者</option>
@@ -503,6 +503,7 @@
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbzR0U6PSJssj7abuwO948ryhM38iw1nEEIEp2oNMnyTaHWPVLKX8HnTzxUbuI85zkOk/exec';
   const AUDIT_STORAGE_KEY = 'leave_sys_admin_audit_logs';
+  const ABC_SHARED_GROUPS = ['A', 'B', 'C'];
 
   const LEAVE_LABELS = {
     'V': 'V（正常排休）',
@@ -528,6 +529,27 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  // 組別正規化：支援 'A'、'A組'、'a' 等格式統一比對
+  function normalizeGroupName(group) {
+    const raw = String(group || '').trim().toUpperCase();
+    if (!raw) return '未分組';
+    const match = raw.match(/^([A-Z0-9]+)(?:組)?$/);
+    return match ? match[1] : raw;
+  }
+
+  // 權限規則：管理者看全部；A/B/C 組員工可看 A/B/C 組；其他組員工只看自己組別
+  function getAllowedScheduleGroups(user, allGroups = []) {
+    if (!user) return [];
+    if (user.role === 'admin') {
+      return allGroups.length > 0 ? allGroups : null; // null 代表不限制（全部組別）
+    }
+    const userGroup = normalizeGroupName(user.group);
+    if (ABC_SHARED_GROUPS.includes(userGroup)) {
+      return ABC_SHARED_GROUPS;
+    }
+    return [userGroup];
   }
 
   function normalizeBatchDate(dateStr) {
@@ -751,11 +773,17 @@
     document.getElementById('loginView').classList.add('hidden');
     document.getElementById('mainView').classList.remove('hidden');
     document.getElementById('welcomeText').textContent = `你好，${currentUser.name} (${currentUser.username})`;
-    document.getElementById('roleText').textContent = currentUser.role === 'admin'
-      ? '身份：系統管理者（可查看全部組別、直接改假表、審核與匯出 CSV）'
-      : `身份：一般員工 ｜ 所屬組別：${currentUser.group}`;
 
     const isAdmin = currentUser.role === 'admin';
+    const normGroup = normalizeGroupName(currentUser.group);
+    const isABC = ABC_SHARED_GROUPS.includes(normGroup);
+
+    document.getElementById('roleText').textContent = isAdmin
+      ? '身份：系統管理者（可查看全部組別、直接改假表、審核與匯出 CSV）'
+      : isABC
+        ? `身份：一般員工 ｜ 所屬組別：${currentUser.group}（可查看 A、B、C 組假表）`
+        : `身份：一般員工 ｜ 所屬組別：${currentUser.group}（僅可查看自己組別假表）`;
+
     document.getElementById('empApplyCard').classList.toggle('hidden', isAdmin);
     document.getElementById('empBatchCard').classList.toggle('hidden', isAdmin);
     document.getElementById('myReqCard').classList.toggle('hidden', isAdmin);
@@ -764,7 +792,8 @@
     document.getElementById('adminScheduleHint').classList.toggle('hidden', !isAdmin);
 
     if (!isAdmin) {
-      document.getElementById('scheduleTitle').textContent = `📅 ${currentUser.group} 排假表（V 直接匯入顯示，假別需審核通過）`;
+      const titleGroupText = isABC ? 'A / B / C' : currentUser.group;
+      document.getElementById('scheduleTitle').textContent = `📅 ${titleGroupText} 排假表（V 直接匯入顯示，假別需審核通過）`;
       syncNextMonthBatchUI();
       renderBatchCalendar();
       switchTab('schedule');
@@ -1036,20 +1065,48 @@
     });
 
     const grouped = {};
+    const groupLabels = {};
     (dbData.users || []).forEach(u => {
       if (u.role === 'admin') return;
-      const grpName = String(u.group || '未分組').trim();
-      if (!grouped[grpName]) grouped[grpName] = [];
-      grouped[grpName].push(u);
+      const rawGrp = String(u.group || '未分組').trim();
+      const normGrp = normalizeGroupName(rawGrp);
+      if (!grouped[normGrp]) {
+        grouped[normGrp] = [];
+        groupLabels[normGrp] = rawGrp;
+      }
+      grouped[normGrp].push(u);
     });
 
-    return { ym, year, month, daysInMonth, weekNames, leaveMap, pendingMap, grouped };
+    const allGroupKeys = Object.keys(grouped).sort();
+    const allowed = getAllowedScheduleGroups(currentUser, allGroupKeys);
+    const allowedSet = allowed ? new Set(allowed.map(normalizeGroupName)) : null;
+
+    const filteredGrouped = {};
+    const filteredLabels = {};
+    allGroupKeys.forEach(normGrp => {
+      if (!allowedSet || allowedSet.has(normGrp)) {
+        filteredGrouped[normGrp] = grouped[normGrp];
+        filteredLabels[normGrp] = groupLabels[normGrp];
+      }
+    });
+
+    return {
+      ym,
+      year,
+      month,
+      daysInMonth,
+      weekNames,
+      leaveMap,
+      pendingMap,
+      grouped: filteredGrouped,
+      groupLabels: filteredLabels
+    };
   }
 
   function renderSchedule() {
     const data = buildScheduleMatrixData();
     if (!data) return;
-    const { year, month, daysInMonth, weekNames, leaveMap, pendingMap, grouped } = data;
+    const { year, month, daysInMonth, weekNames, leaveMap, pendingMap, grouped, groupLabels } = data;
     const isAdmin = currentUser && currentUser.role === 'admin';
 
     let html = '';
@@ -1059,7 +1116,8 @@
     }
 
     groups.forEach(grp => {
-      html += `<h4 style="margin:14px 0 4px;">組別：${escapeHtml(grp)}</h4>`;
+      const displayGrp = groupLabels[grp] || grp;
+      html += `<h4 style="margin:14px 0 4px;">組別：${escapeHtml(displayGrp)}</h4>`;
       html += `<div class="table-wrap"><table class="schedule-table"><thead><tr><th class="name-col">姓名</th>`;
       for (let d = 1; d <= daysInMonth; d++) {
         const dayOfWeek = new Date(year, month - 1, d).getDay();
@@ -1082,7 +1140,7 @@
             classes.push('admin-editable-cell');
             if (hasPending) classes.push('has-pending-dot');
             const titleText = `${u.name} ${formatShortDate(dateStr)}：${lType || '空白'}${hasPending ? '（有待審核申請）' : ''} — 點擊修改`;
-            html += `<td class="${classes.join(' ')}" title="${escapeHtml(titleText)}" onclick="openAdminCellModal('${escapeHtml(u.username)}', '${escapeHtml(u.name)}', '${escapeHtml(grp)}', '${dateStr}', '${escapeHtml(lType)}')">${escapeHtml(lType)}</td>`;
+            html += `<td class="${classes.join(' ')}" title="${escapeHtml(titleText)}" onclick="openAdminCellModal('${escapeHtml(u.username)}', '${escapeHtml(u.name)}', '${escapeHtml(displayGrp)}', '${dateStr}', '${escapeHtml(lType)}')">${escapeHtml(lType)}</td>`;
           } else {
             html += `<td class="${classes.join(' ')}">${escapeHtml(lType)}</td>`;
           }
@@ -1188,7 +1246,7 @@
     if (!currentUser || currentUser.role !== 'admin') return alert('僅系統管理者可使用匯出 CSV 功能');
     const data = buildScheduleMatrixData();
     if (!data) return alert('請先選擇排假月份');
-    const { ym, year, month, daysInMonth, weekNames, leaveMap, grouped } = data;
+    const { ym, year, month, daysInMonth, weekNames, leaveMap, grouped, groupLabels } = data;
     const groups = Object.keys(grouped).sort();
     if (groups.length === 0) return alert('目前沒有可匯出的排假表資料');
 
@@ -1200,8 +1258,9 @@
 
     const rows = [header.map(escapeCsvCell).join(',')];
     groups.forEach(grp => {
+      const displayGrp = groupLabels[grp] || grp;
       grouped[grp].forEach(u => {
-        const row = [grp, u.name];
+        const row = [displayGrp, u.name];
         for (let d = 1; d <= daysInMonth; d++) {
           const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
           row.push(leaveMap[`${String(u.username || '').trim()}_${dateStr}`] || '');
@@ -1410,7 +1469,6 @@
       return;
     }
 
-    // 相容保底：若後端尚未部署 batchDeleteLeave，改為逐筆刪除
     if (res && typeof res.msg === 'string' && res.msg.includes('未知的 action')) {
       setLoading(true);
       let successCount = 0;
