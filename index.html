@@ -16,18 +16,18 @@
       --warning: #d97706;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; font-size: 16px; }
     .container { max-width: 1100px; margin: 0 auto; }
     .card { background: var(--card); border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
     h1, h2, h3 { margin-top: 0; }
     .hidden { display: none !important; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    input, select, button { padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 15px; }
-    input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; padding: 0; margin: 0; }
+    input, select, button { padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 17px; }
+    input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; padding: 0; margin: 0; }
     button { background: var(--primary); color: #fff; border: none; cursor: pointer; font-weight: 600; }
     button:hover:not(:disabled) { opacity: 0.9; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.btn-sm { padding: 5px 10px; font-size: 13px; }
+    button.btn-sm { padding: 5px 10px; font-size: 15px; }
     button.btn-success { background: var(--success); }
     button.btn-danger { background: var(--danger); }
     button.btn-warning { background: var(--warning); }
@@ -51,12 +51,12 @@
       color: #1e3a8a;
       border-radius: 8px;
       padding: 8px 12px;
-      font-size: 13px;
+      font-size: 15px;
       line-height: 1.5;
       margin: 8px 0 12px;
     }
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 8px; }
     th, td { border: 1px solid var(--border); padding: 6px 4px; text-align: center; white-space: nowrap; }
     th { background: #e2e8f0; position: sticky; top: 0; }
 
@@ -75,7 +75,7 @@
       font-weight: 600;
     }
     .batch-delete-hint {
-      font-size: 12px;
+      font-size: 15px;
       color: #7f1d1d;
       background: #fef2f2;
       border: 1px solid #fecaca;
@@ -107,7 +107,7 @@
       table-layout: fixed;
       width: max-content;
       border-collapse: collapse;
-      font-size: 13px;
+      font-size: 15px;
       margin-top: 8px;
     }
     .schedule-table th,
@@ -121,9 +121,9 @@
     }
     .schedule-table th.name-col,
     .schedule-table td.name-col {
-      width: 72px;
-      min-width: 72px;
-      max-width: 72px;
+      width: 78px;
+      min-width: 78px;
+      max-width: 78px;
       position: sticky;
       left: 0;
     }
@@ -138,9 +138,9 @@
     }
     .schedule-table th.day-col,
     .schedule-table td.day-col {
-      width: 34px;
-      min-width: 34px;
-      max-width: 34px;
+      width: 38px;
+      min-width: 38px;
+      max-width: 38px;
     }
     .schedule-table td.admin-editable-cell {
       cursor: pointer;
@@ -170,9 +170,9 @@
       line-height: 1.25;
     }
     .schedule-table th.weekend-col { background: #fee2e2; color: #991b1b; }
-    .schedule-table th small { display: block; font-size: 11px; font-weight: normal; }
+    .schedule-table th small { display: block; font-size: 13px; font-weight: normal; }
 
-    .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 14px; font-weight: bold; }
     .badge-pass { background: #dcfce7; color: #166534; }
     .badge-wait { background: #fef3c7; color: #92400e; }
     .badge-reject { background: #fee2e2; color: #991b1b; }
@@ -183,10 +183,10 @@
     .login-box { max-width: 380px; margin: 60px auto; }
     .login-box input { width: 100%; margin-bottom: 12px; }
     .login-box button { width: 100%; }
-    .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
+    .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 16px; }
     .alert-danger { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
     .alert-info { background: #eff6ff; color: #1e3a8a; border: 1px solid #93c5fd; }
-    .loading-mask { position: fixed; inset: 0; background: rgba(255,255,255,0.65); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; z-index: 999; }
+    .loading-mask { position: fixed; inset: 0; background: rgba(255,255,255,0.65); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px; z-index: 999; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: flex; align-items: center; justify-content: center; padding: 12px; }
     .modal-backdrop.date-modal { z-index: 1000; }
     .modal-backdrop.admin-modal { z-index: 1001; }
@@ -222,7 +222,7 @@
     <input type="text" id="loginUser" placeholder="請輸入帳號 (預設管理者: admin)">
     <input type="password" id="loginPass" placeholder="請輸入密碼 (預設: 1234)">
     <button onclick="doLogin()">登入系統</button>
-    <p style="font-size:12px;color:#64748b;margin-top:12px;text-align:center;">
+    <p style="font-size:14px;color:#64748b;margin-top:12px;text-align:center;">
       測試員工帳號：emp1 / emp2 (A組)、emp3 (B組)，密碼皆為 1234
     </p>
   </div>
@@ -232,7 +232,7 @@
     <div class="card header-bar">
       <div>
         <h3 style="margin:0;" id="welcomeText">歡迎</h3>
-        <small id="roleText" style="color:#64748b;"></small>
+        <small id="roleText" style="color:#64748b;font-size:14px;"></small>
       </div>
       <div class="row">
         <button class="btn-gray btn-sm" onclick="refreshData()">🔄 重新整理</button>
@@ -268,7 +268,7 @@
       <div class="info-note" id="batchRuleNote"></div>
       <div id="batchCalendarGrid" class="row" style="gap:6px;margin:8px 0;"></div>
       <div class="row" style="justify-content:space-between;margin-top:8px;">
-        <div style="font-size:13px;color:#334155;">
+        <div style="font-size:15px;color:#334155;">
           已選取日期：<strong id="selectedBatchSummary">尚未選取</strong>
         </div>
         <div class="row">
@@ -295,7 +295,7 @@
         </div>
       </div>
 
-      <div style="font-size:12px;color:#475569;margin-top:6px;">
+      <div style="font-size:14px;color:#475569;margin-top:6px;">
         假別說明：
         <span class="badge leave-cell-V" style="border:1px solid #cbd5e1;">V 正常排休</span>
         <span class="badge leave-cell-特">特 特休</span>
@@ -309,7 +309,7 @@
       </div>
       <div id="scheduleContainer"></div>
       <details id="adminAuditDetails" class="hidden" style="margin-top:14px;">
-        <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#334155;">
+        <summary style="cursor:pointer;font-size:15px;font-weight:600;color:#334155;">
           📜 管理者改假操作紀錄（本機快取，最多 200 筆）
         </summary>
         <div class="table-wrap">
@@ -337,7 +337,7 @@
         <div class="row" style="gap:8px;">
           <button type="button" class="btn-gray btn-sm" onclick="toggleSelectAllReview(true)">全選</button>
           <button type="button" class="btn-gray btn-sm" onclick="toggleSelectAllReview(false)">取消全選</button>
-          <span style="font-size:13px;color:#334155;">已勾選：<strong id="selectedReviewCount">0</strong> 筆</span>
+          <span style="font-size:15px;color:#334155;">已勾選：<strong id="selectedReviewCount">0</strong> 筆</span>
         </div>
         <div class="row" style="gap:8px;">
           <button type="button" class="btn-success btn-sm" onclick="batchReviewLeaves('已通過')">批次通過</button>
@@ -407,7 +407,7 @@
         <div class="row" style="gap:8px;">
           <button type="button" class="btn-gray btn-sm" onclick="selectAllDeletableMyRecords()">全選可刪除</button>
           <button type="button" class="btn-gray btn-sm" onclick="clearMyDeleteSelection()">取消選取</button>
-          <span style="font-size:13px;color:#334155;">
+          <span style="font-size:15px;color:#334155;">
             已選取刪除：<strong id="selectedMyDeleteCount">0</strong> 筆
             <span id="selectedMyDeleteDates" style="color:#dc2626;font-weight:600;"></span>
           </span>
@@ -439,13 +439,13 @@
 <div id="dateModal" class="modal-backdrop date-modal hidden">
   <div class="card" style="max-width:360px;width:100%;margin:0;">
     <h3 id="dateModalTitle" style="margin-bottom:10px;">修改排休</h3>
-    <p id="dateModalDesc" style="font-size:13px;color:#475569;margin:0 0 12px;"></p>
+    <p id="dateModalDesc" style="font-size:15px;color:#475569;margin:0 0 12px;"></p>
     <div style="margin-bottom:12px;">
-      <label style="display:block;font-size:13px;margin-bottom:4px;">新日期</label>
+      <label style="display:block;font-size:15px;margin-bottom:4px;">新日期</label>
       <input type="date" id="modalDateInput" style="width:100%;">
     </div>
     <div id="modalTypeWrap" class="hidden" style="margin-bottom:14px;">
-      <label style="display:block;font-size:13px;margin-bottom:4px;">假別</label>
+      <label style="display:block;font-size:15px;margin-bottom:4px;">假別</label>
       <select id="modalTypeSelect" style="width:100%;">
         <option value="V">V（正常排休）</option>
         <option value="特">特（特休）</option>
@@ -466,10 +466,10 @@
 <div id="adminCellModal" class="modal-backdrop admin-modal hidden">
   <div class="card" style="max-width:400px;width:100%;margin:0;">
     <h3 style="margin-bottom:8px;">🛠️ 管理者直接修改假表</h3>
-    <p id="adminCellDesc" style="font-size:13px;color:#334155;margin:0 0 12px;"></p>
+    <p id="adminCellDesc" style="font-size:15px;color:#334155;margin:0 0 12px;"></p>
     <div id="adminCellPendingNotice" class="alert alert-info hidden" style="margin-bottom:12px;"></div>
     <div style="margin-bottom:12px;">
-      <label style="display:block;font-size:13px;margin-bottom:4px;">設定假別（選空白即清除）</label>
+      <label style="display:block;font-size:15px;margin-bottom:4px;">設定假別（選空白即清除）</label>
       <select id="adminCellTypeSelect" style="width:100%;">
         <option value="">（空白／清除該日假別）</option>
         <option value="V">V（正常排休）</option>
@@ -481,13 +481,13 @@
       </select>
     </div>
     <div id="adminSyncPendingWrap" class="hidden" style="margin-bottom:12px;">
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#1e293b;cursor:pointer;">
+      <label style="display:flex;align-items:center;gap:8px;font-size:15px;color:#1e293b;cursor:pointer;">
         <input type="checkbox" id="adminSyncPendingCheckbox" checked>
         <span id="adminSyncPendingLabel">同步將該日待審核申請標記為「已通過」</span>
       </label>
     </div>
     <div style="margin-bottom:14px;">
-      <label style="display:block;font-size:13px;margin-bottom:4px;">備註／原因（選填，留存稽核）</label>
+      <label style="display:block;font-size:15px;margin-bottom:4px;">備註／原因（選填，留存稽核）</label>
       <input type="text" id="adminCellReason" placeholder="例如：主管代改、調班補登" style="width:100%;">
     </div>
     <div class="row" style="justify-content:space-between;">
@@ -531,7 +531,6 @@
       .replace(/'/g, '&#39;');
   }
 
-  // 組別正規化：支援 'A'、'A組'、'a' 等格式統一比對
   function normalizeGroupName(group) {
     const raw = String(group || '').trim().toUpperCase();
     if (!raw) return '未分組';
@@ -539,11 +538,10 @@
     return match ? match[1] : raw;
   }
 
-  // 權限規則：管理者看全部；A/B/C 組員工可看 A/B/C 組；其他組員工只看自己組別
   function getAllowedScheduleGroups(user, allGroups = []) {
     if (!user) return [];
     if (user.role === 'admin') {
-      return allGroups.length > 0 ? allGroups : null; // null 代表不限制（全部組別）
+      return allGroups.length > 0 ? allGroups : null;
     }
     const userGroup = normalizeGroupName(user.group);
     if (ABC_SHARED_GROUPS.includes(userGroup)) {
@@ -1091,15 +1089,8 @@
     });
 
     return {
-      ym,
-      year,
-      month,
-      daysInMonth,
-      weekNames,
-      leaveMap,
-      pendingMap,
-      grouped: filteredGrouped,
-      groupLabels: filteredLabels
+      ym, year, month, daysInMonth, weekNames,
+      leaveMap, pendingMap, grouped: filteredGrouped, groupLabels: filteredLabels
     };
   }
 
@@ -1548,11 +1539,11 @@
       else if (r.changeType === 'modify_leave') displayType = `修改為 ${formatShortDate(r.newDate)}（${formatLeaveText(r.newType)}）`;
       else if (r.changeType === 'cancel_leave') displayType = `取消 ${formatLeaveText(r.type)}`;
 
-      let actionHtml = '<span style="color:#64748b;font-size:12px;">-</span>';
+      let actionHtml = '<span style="color:#64748b;font-size:14px;">-</span>';
       let isDeletableV = false;
       if (!r.changeType && r.type === 'V' && r.status === '已通過') {
         const rel = getMonthRelationToCurrent(cleanDate);
-        if (rel === 'past') actionHtml = `<span style="color:#64748b;font-size:12px;">已過月份鎖定</span>`;
+        if (rel === 'past') actionHtml = `<span style="color:#64748b;font-size:14px;">已過月份鎖定</span>`;
         else if (rel === 'future') {
           isDeletableV = true;
           actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="event.stopPropagation(); openAdjustVModal('${r.id}', '${cleanDate}')">修改</button> <button type="button" class="btn-danger btn-sm" onclick="event.stopPropagation(); deleteMyV('${r.id}', '${cleanDate}')">刪除</button>`;
