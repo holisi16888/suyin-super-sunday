@@ -60,6 +60,29 @@
     th, td { border: 1px solid var(--border); padding: 6px 4px; text-align: center; white-space: nowrap; }
     th { background: #e2e8f0; position: sticky; top: 0; }
 
+    /* 我的請假與排休紀錄：批次點選填色 */
+    tr.my-deletable-row {
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    tr.my-deletable-row:hover {
+      background-color: #fff5f5;
+    }
+    tr.my-deletable-row.selected-delete-row,
+    tr.my-deletable-row.selected-delete-row td {
+      background-color: #fecaca !important;
+      color: #7f1d1d !important;
+      font-weight: 600;
+    }
+    .batch-delete-hint {
+      font-size: 12px;
+      color: #7f1d1d;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
     /* 批次排休日期按鈕：清楚標示週末與已選取填色 */
     .day-pick-btn {
       background: #f8fafc;
@@ -374,9 +397,25 @@
     </div>
 
     <!-- 員工：個人申請狀態紀錄 -->
-    <div id="myReqCard" class="card hidden">
-      <h3>📋 我的請假與排休紀錄</h3>
+    <div id="myReqCard" class="card hidden" tabindex="-1">
+      <div class="header-bar">
+        <h3 style="margin:0;">📋 我的請假與排休紀錄</h3>
+        <span class="batch-delete-hint">點擊可刪除的列填色後，按 <strong>Delete / Backspace</strong> 鍵即可一次刪除</span>
+      </div>
       <div class="info-note" id="changeRuleNote"></div>
+      <div class="batch-review-bar">
+        <div class="row" style="gap:8px;">
+          <button type="button" class="btn-gray btn-sm" onclick="selectAllDeletableMyRecords()">全選可刪除</button>
+          <button type="button" class="btn-gray btn-sm" onclick="clearMyDeleteSelection()">取消選取</button>
+          <span style="font-size:13px;color:#334155;">
+            已選取刪除：<strong id="selectedMyDeleteCount">0</strong> 筆
+            <span id="selectedMyDeleteDates" style="color:#dc2626;font-weight:600;"></span>
+          </span>
+        </div>
+        <div class="row" style="gap:8px;">
+          <button type="button" id="batchDeleteMyBtn" class="btn-danger btn-sm" onclick="batchDeleteMyRecords()" disabled>🗑️ 批次刪除（Del）</button>
+        </div>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -478,6 +517,7 @@
   let dbData = { users: [], requests: [], groups: [] };
   let selectedBatchDates = new Set();
   let selectedReviewIds = new Set();
+  let selectedMyDeleteIds = new Set();
   let modalState = null;
   let adminCellState = null;
 
@@ -699,7 +739,9 @@
     currentUser = null;
     selectedBatchDates.clear();
     selectedReviewIds.clear();
+    selectedMyDeleteIds.clear();
     updateBatchSummary();
+    updateMyDeleteSelectionUI();
     document.getElementById('loginView').classList.remove('hidden');
     document.getElementById('mainView').classList.add('hidden');
     document.getElementById('alertArea').innerHTML = '';
@@ -762,6 +804,8 @@
       renderUsersTable();
       renderAuditLogs();
     } else {
+      const deletableIds = new Set(getDeletableMyRecords().map(r => String(r.id)));
+      selectedMyDeleteIds = new Set(Array.from(selectedMyDeleteIds).filter(id => deletableIds.has(String(id))));
       renderMyRequests();
       checkRejectedAlerts();
     }
@@ -1264,8 +1308,153 @@
     if (!confirm(`確定要刪除尚未到月份的排休 ${formatShortDate(cleanDate)}（V）嗎？此操作不需審核。`)) return;
     const res = await apiCall({ action: 'deleteLeave', id, username: currentUser.username });
     alert(res.msg || (res.ok ? '已刪除' : '刪除失敗'));
-    if (res.ok) await refreshData();
+    if (res.ok) {
+      selectedMyDeleteIds.delete(String(id));
+      await refreshData();
+    }
   }
+
+  function getDeletableMyRecords() {
+    if (!currentUser) return [];
+    return (dbData.requests || []).filter(r => {
+      if (r.username !== currentUser.username) return false;
+      if (r.changeType || r.type !== 'V' || r.status !== '已通過') return false;
+      return getMonthRelationToCurrent(normalizeDateStr(r.date)) === 'future';
+    });
+  }
+
+  function toggleMyDeleteRow(id) {
+    const key = String(id);
+    const deletableSet = new Set(getDeletableMyRecords().map(r => String(r.id)));
+    if (!deletableSet.has(key)) return;
+
+    if (selectedMyDeleteIds.has(key)) {
+      selectedMyDeleteIds.delete(key);
+    } else {
+      selectedMyDeleteIds.add(key);
+    }
+    syncMyDeleteRowStyles();
+    updateMyDeleteSelectionUI();
+    document.getElementById('myReqCard')?.focus({ preventScroll: true });
+  }
+
+  function selectAllDeletableMyRecords() {
+    selectedMyDeleteIds = new Set(getDeletableMyRecords().map(r => String(r.id)));
+    syncMyDeleteRowStyles();
+    updateMyDeleteSelectionUI();
+    document.getElementById('myReqCard')?.focus({ preventScroll: true });
+  }
+
+  function clearMyDeleteSelection() {
+    selectedMyDeleteIds.clear();
+    syncMyDeleteRowStyles();
+    updateMyDeleteSelectionUI();
+  }
+
+  function syncMyDeleteRowStyles() {
+    document.querySelectorAll('#myReqTbody tr[data-record-id]').forEach(tr => {
+      const id = String(tr.dataset.recordId);
+      const isDeletable = tr.dataset.deletable === 'true';
+      const active = isDeletable && selectedMyDeleteIds.has(id);
+      tr.classList.toggle('selected-delete-row', active);
+    });
+  }
+
+  function updateMyDeleteSelectionUI() {
+    const countEl = document.getElementById('selectedMyDeleteCount');
+    const datesEl = document.getElementById('selectedMyDeleteDates');
+    const btn = document.getElementById('batchDeleteMyBtn');
+    if (!countEl || !datesEl || !btn) return;
+
+    const deletableMap = new Map(getDeletableMyRecords().map(r => [String(r.id), r]));
+    selectedMyDeleteIds = new Set(Array.from(selectedMyDeleteIds).filter(id => deletableMap.has(String(id))));
+
+    const count = selectedMyDeleteIds.size;
+    countEl.textContent = count;
+    btn.disabled = count === 0;
+
+    if (count > 0) {
+      const dates = Array.from(selectedMyDeleteIds)
+        .map(id => normalizeDateStr(deletableMap.get(id)?.date))
+        .sort()
+        .map(formatShortDate);
+      datesEl.textContent = `（${dates.join('、')}）`;
+    } else {
+      datesEl.textContent = '';
+    }
+  }
+
+  async function batchDeleteMyRecords() {
+    if (!currentUser || currentUser.role === 'admin') return;
+    const deletableMap = new Map(getDeletableMyRecords().map(r => [String(r.id), r]));
+    const ids = Array.from(selectedMyDeleteIds).filter(id => deletableMap.has(String(id)));
+    if (ids.length === 0) return;
+
+    const datesText = ids
+      .map(id => formatShortDate(deletableMap.get(id)?.date))
+      .join('、');
+
+    if (!confirm(`確定要一次刪除以下 ${ids.length} 筆尚未到月份的排休（V）嗎？\n日期：${datesText}`)) return;
+
+    const res = await apiCall({
+      action: 'batchDeleteLeave',
+      username: currentUser.username,
+      role: currentUser.role,
+      ids
+    }, true);
+
+    if (res && res.ok) {
+      ids.forEach(id => selectedMyDeleteIds.delete(String(id)));
+      alert(res.msg || `已一次刪除 ${res.deletedCount ?? ids.length} 筆排休紀錄（${datesText}）！`);
+      await refreshData();
+      return;
+    }
+
+    // 相容保底：若後端尚未部署 batchDeleteLeave，改為逐筆刪除
+    if (res && typeof res.msg === 'string' && res.msg.includes('未知的 action')) {
+      setLoading(true);
+      let successCount = 0;
+      let failCount = 0;
+      for (const id of ids) {
+        const singleRes = await apiCall({ action: 'deleteLeave', id, username: currentUser.username }, false);
+        if (singleRes && singleRes.ok) {
+          successCount++;
+          selectedMyDeleteIds.delete(String(id));
+        } else {
+          failCount++;
+        }
+      }
+      setLoading(false);
+      alert(
+        failCount === 0
+          ? `已一次刪除 ${successCount} 筆排休紀錄（${datesText}）！`
+          : `批次刪除完成：成功 ${successCount} 筆、失敗 ${failCount} 筆。`
+      );
+      await refreshData();
+      return;
+    }
+
+    alert(res?.msg || '批次刪除失敗');
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+    if (!currentUser || currentUser.role === 'admin') return;
+    if (selectedMyDeleteIds.size === 0) return;
+
+    const activeTag = document.activeElement?.tagName?.toLowerCase();
+    if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') return;
+
+    const dateModalOpen = !document.getElementById('dateModal')?.classList.contains('hidden');
+    const adminModalOpen = !document.getElementById('adminCellModal')?.classList.contains('hidden');
+    if (dateModalOpen || adminModalOpen) return;
+
+    const card = document.getElementById('myReqCard');
+    if (!card || card.classList.contains('hidden')) return;
+
+    e.preventDefault();
+    batchDeleteMyRecords();
+  });
 
   function formatLeaveText(type) { return LEAVE_LABELS[type] || type; }
 
@@ -1302,16 +1491,23 @@
       else if (r.changeType === 'cancel_leave') displayType = `取消 ${formatLeaveText(r.type)}`;
 
       let actionHtml = '<span style="color:#64748b;font-size:12px;">-</span>';
+      let isDeletableV = false;
       if (!r.changeType && r.type === 'V' && r.status === '已通過') {
         const rel = getMonthRelationToCurrent(cleanDate);
         if (rel === 'past') actionHtml = `<span style="color:#64748b;font-size:12px;">已過月份鎖定</span>`;
-        else if (rel === 'future') actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="openAdjustVModal('${r.id}', '${cleanDate}')">修改</button> <button type="button" class="btn-danger btn-sm" onclick="deleteMyV('${r.id}', '${cleanDate}')">刪除</button>`;
-        else actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="openAdjustVModal('${r.id}', '${cleanDate}')">修改</button>`;
+        else if (rel === 'future') {
+          isDeletableV = true;
+          actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="event.stopPropagation(); openAdjustVModal('${r.id}', '${cleanDate}')">修改</button> <button type="button" class="btn-danger btn-sm" onclick="event.stopPropagation(); deleteMyV('${r.id}', '${cleanDate}')">刪除</button>`;
+        } else actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="event.stopPropagation(); openAdjustVModal('${r.id}', '${cleanDate}')">修改</button>`;
       } else if (!r.changeType && r.type !== 'V' && r.status === '已通過' && !pendingChange) {
-        actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="openModifyLeaveModal('${r.id}', '${cleanDate}', '${r.type}')">修改</button> <button type="button" class="btn-danger btn-sm" onclick="requestCancelLeave('${r.id}', '${cleanDate}', '${r.type}')">取消</button>`;
+        actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="event.stopPropagation(); openModifyLeaveModal('${r.id}', '${cleanDate}', '${r.type}')">修改</button> <button type="button" class="btn-danger btn-sm" onclick="event.stopPropagation(); requestCancelLeave('${r.id}', '${cleanDate}', '${r.type}')">取消</button>`;
       }
 
-      return `<tr>
+      const rowCls = isDeletableV ? 'my-deletable-row' : '';
+      const rowClick = isDeletableV ? `onclick="toggleMyDeleteRow('${r.id}')"` : '';
+      const rowTitle = isDeletableV ? '點擊可填色選取，按 Delete 鍵批次刪除' : '';
+
+      return `<tr class="${rowCls}" data-record-id="${escapeHtml(r.id)}" data-deletable="${isDeletableV}" title="${escapeHtml(rowTitle)}" ${rowClick}>
         <td>${escapeHtml(createdTime24)}</td>
         <td>${escapeHtml(formatShortDate(cleanDate))}</td>
         <td>${escapeHtml(displayType)}</td>
@@ -1319,6 +1515,9 @@
         <td>${actionHtml}</td>
       </tr>`;
     }).join('') || '<tr><td colspan="5" style="color:#64748b;">尚無申請紀錄</td></tr>';
+
+    syncMyDeleteRowStyles();
+    updateMyDeleteSelectionUI();
   }
 
   function getVisibleReviewList() {
