@@ -60,6 +60,25 @@
     th, td { border: 1px solid var(--border); padding: 6px 4px; text-align: center; white-space: nowrap; }
     th { background: #e2e8f0; position: sticky; top: 0; }
 
+    /* 批次排休日期按鈕：清楚標示週末與已選取填色 */
+    .day-pick-btn {
+      background: #f8fafc;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+    .day-pick-btn.weekend-pick {
+      background: #fef2f2;
+      color: #991b1b;
+    }
+    .day-pick-btn.selected,
+    .day-pick-btn.weekend-pick.selected {
+      background: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #1d4ed8 !important;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+    }
+
     /* 排假表：姓名欄凍結在最左邊 */
     .schedule-table {
       table-layout: fixed;
@@ -130,66 +149,6 @@
     .schedule-table th.weekend-col { background: #fee2e2; color: #991b1b; }
     .schedule-table th small { display: block; font-size: 11px; font-weight: normal; }
 
-    /* 批次選取日期：緊湊網格、固定列高與可捲動外層 */
-    #adminBatchDatesBar.batch-review-bar {
-      display: block !important;
-      flex-direction: initial !important;
-      align-items: initial !important;
-      margin-top: 10px;
-      max-height: 220px;
-      overflow-y: auto;
-    }
-    .batch-grid,
-    #batchDayChips.batch-grid,
-    #batchCalendarGrid.batch-grid {
-      display: grid !important;
-      grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)) !important;
-      grid-auto-rows: 36px !important;
-      align-content: start !important;
-      align-items: stretch !important;
-      gap: 5px !important;
-      margin: 8px 0 0 !important;
-      flex: 0 0 auto !important;
-      height: auto !important;
-    }
-    .day-pick-btn,
-    #batchDayChips .day-pick-btn,
-    #batchCalendarGrid .day-pick-btn {
-      display: inline-flex !important;
-      flex-direction: row !important;
-      align-items: center !important;
-      justify-content: center !important;
-      background: #f8fafc;
-      color: #0f172a;
-      border: 1px solid var(--border);
-      padding: 2px 4px !important;
-      border-radius: 6px;
-      font-size: 12px !important;
-      line-height: 1.1 !important;
-      font-weight: 600;
-      white-space: nowrap;
-      width: 100%;
-      height: 36px !important;
-      min-height: 0 !important;
-      max-height: 36px !important;
-      overflow: hidden !important;
-    }
-    .day-pick-btn small {
-      display: inline;
-      font-size: 11px;
-      font-weight: 500;
-      opacity: 0.85;
-      margin-left: 2px;
-    }
-    .day-pick-btn.weekend-pick {
-      background: #fef2f2;
-      color: #991b1b;
-    }
-    .day-pick-btn.selected {
-      background: #2563eb;
-      color: #ffffff;
-      border-color: #1d4ed8;
-    }
     .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: bold; }
     .badge-pass { background: #dcfce7; color: #166534; }
     .badge-wait { background: #fef3c7; color: #92400e; }
@@ -216,6 +175,17 @@
     .leave-cell-病 { background: #fee2e2; color: #000000; font-weight: bold; }
     .leave-cell-月 { background: #f3e8ff; color: #000000; font-weight: bold; }
     .leave-cell-臨 { background: #f1f5f9; color: #000000; font-weight: bold; }
+
+    /* 最高權重覆蓋，確保批次排休已選取日期一定填色 */
+    #batchCalendarGrid .day-pick-btn.is-selected,
+    #batchCalendarGrid .day-pick-btn.selected,
+    #batchCalendarGrid .day-pick-btn[aria-pressed="true"] {
+      background: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #1d4ed8 !important;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -273,7 +243,7 @@
         <input type="month" id="batchMonthPicker" disabled title="員工端僅開放勾選下個月的正常排休">
       </div>
       <div class="info-note" id="batchRuleNote"></div>
-      <div id="batchCalendarGrid" class="batch-grid"></div>
+      <div id="batchCalendarGrid" class="row" style="gap:6px;margin:8px 0;"></div>
       <div class="row" style="justify-content:space-between;margin-top:8px;">
         <div style="font-size:13px;color:#334155;">
           已選取日期：<strong id="selectedBatchSummary">尚未選取</strong>
@@ -302,36 +272,6 @@
         </div>
       </div>
 
-      <!-- 管理者：批次選取某幾天一起新增或刪除 -->
-      <div id="adminBatchDatesBar" class="batch-review-bar hidden">
-        <div class="row" style="justify-content:space-between;">
-          <div class="row" style="gap:8px;">
-            <strong>🗂️ 批次選取日期改假</strong>
-            <select id="batchTargetUser" style="padding:5px 8px;font-size:13px;" onchange="renderBatchDayChips()">
-              <option value="">請選擇員工</option>
-            </select>
-            <button type="button" class="btn-gray btn-sm" onclick="selectBatchGroupAll()">同組套用（該月已選天）</button>
-            <button type="button" class="btn-gray btn-sm" onclick="toggleBatchWeekends()">勾選六日</button>
-            <button type="button" class="btn-gray btn-sm" onclick="clearBatchDayChips()">清除勾選</button>
-          </div>
-          <div class="row" style="gap:8px;">
-            <select id="batchLeaveType" style="padding:5px 8px;font-size:13px;">
-              <option value="V">V（正常排休）</option>
-              <option value="特">特（特休）</option>
-              <option value="事">事（事假）</option>
-              <option value="病">病（病假）</option>
-              <option value="月">月（生理假）</option>
-              <option value="臨">臨（其他）</option>
-            </select>
-            <input type="text" id="batchReasonInput" placeholder="備註（選填）" style="padding:5px 8px;font-size:13px;width:140px;">
-            <span style="font-size:13px;">已選：<strong id="adminPickedDayCount">0</strong> 天</span>
-            <button type="button" class="btn-success btn-sm" onclick="submitAdminBatchDays('set')">批次新增/覆蓋</button>
-            <button type="button" class="btn-danger btn-sm" onclick="submitAdminBatchDays('clear')">批次刪除/清除</button>
-          </div>
-        </div>
-        <div id="batchDayChips" class="batch-grid"></div>
-      </div>
-
       <div style="font-size:12px;color:#475569;margin-top:6px;">
         假別說明：
         <span class="badge leave-cell-V" style="border:1px solid #cbd5e1;">V 正常排休</span>
@@ -341,7 +281,7 @@
         <span class="badge leave-cell-月">月 生理假</span>
         <span class="badge leave-cell-臨">臨 其他</span>
         <span id="adminScheduleHint" class="hidden" style="margin-left:8px;color:#1d4ed8;font-weight:600;">
-          💡 管理者可直接點擊任一日期儲存格修改假別或清除，也可在上方批次勾選多天一起新增或刪除；右上角黃點表示該日有待審核申請。
+          💡 管理者可直接點擊任一日期儲存格修改假別或清除；右上角黃點表示該日有待審核申請。
         </span>
       </div>
       <div id="scheduleContainer"></div>
@@ -538,7 +478,6 @@
   let dbData = { users: [], requests: [], groups: [] };
   let selectedBatchDates = new Set();
   let selectedReviewIds = new Set();
-  let adminPickedDays = new Set();
   let modalState = null;
   let adminCellState = null;
 
@@ -549,6 +488,12 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function normalizeBatchDate(dateStr) {
+    const m = String(dateStr || '').trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    if (!m) return '';
+    return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
   }
 
   function getCurrentAndNextYearMonth() {
@@ -754,7 +699,6 @@
     currentUser = null;
     selectedBatchDates.clear();
     selectedReviewIds.clear();
-    adminPickedDays.clear();
     updateBatchSummary();
     document.getElementById('loginView').classList.remove('hidden');
     document.getElementById('mainView').classList.add('hidden');
@@ -766,7 +710,7 @@
     document.getElementById('mainView').classList.remove('hidden');
     document.getElementById('welcomeText').textContent = `你好，${currentUser.name} (${currentUser.username})`;
     document.getElementById('roleText').textContent = currentUser.role === 'admin'
-      ? '身份：系統管理者（可查看全部組別、直接改假表、批次改假、審核與匯出 CSV）'
+      ? '身份：系統管理者（可查看全部組別、直接改假表、審核與匯出 CSV）'
       : `身份：一般員工 ｜ 所屬組別：${currentUser.group}`;
 
     const isAdmin = currentUser.role === 'admin';
@@ -774,7 +718,6 @@
     document.getElementById('empBatchCard').classList.toggle('hidden', isAdmin);
     document.getElementById('myReqCard').classList.toggle('hidden', isAdmin);
     document.getElementById('adminTabs').classList.toggle('hidden', !isAdmin);
-    document.getElementById('adminBatchDatesBar').classList.toggle('hidden', !isAdmin);
     document.getElementById('exportCsvBtn').classList.toggle('hidden', !isAdmin);
     document.getElementById('adminScheduleHint').classList.toggle('hidden', !isAdmin);
 
@@ -815,7 +758,6 @@
     if (currentUser.role === 'admin') {
       const validIds = new Set((dbData.requests || []).filter(r => r.type !== 'V' || r.changeType).map(r => String(r.id)));
       selectedReviewIds = new Set(Array.from(selectedReviewIds).filter(id => validIds.has(String(id))));
-      syncBatchUserOptions();
       renderReviewTable();
       renderUsersTable();
       renderAuditLogs();
@@ -826,9 +768,7 @@
   }
 
   function onMonthPickerChange() {
-    adminPickedDays.clear();
     renderSchedule();
-    if (currentUser && currentUser.role === 'admin') renderBatchDayChips();
   }
 
   function switchTab(tab) {
@@ -840,140 +780,6 @@
     document.getElementById('scheduleSection').classList.toggle('hidden', tab !== 'schedule');
     document.getElementById('reviewSection').classList.toggle('hidden', tab !== 'review');
     document.getElementById('usersSection').classList.toggle('hidden', tab !== 'users');
-  }
-
-  /* 管理者：批次選取某幾天一起新增或刪除 */
-  function syncBatchUserOptions() {
-    const sel = document.getElementById('batchTargetUser');
-    if (!sel || !currentUser || currentUser.role !== 'admin') return;
-    const prev = sel.value;
-    const staff = (dbData.users || []).filter(u => u.role !== 'admin');
-    sel.innerHTML = '<option value="">請選擇員工</option>' + staff.map(u =>
-      `<option value="${escapeHtml(u.username)}">${escapeHtml(u.name)}（${escapeHtml(u.group || '未分組')}）</option>`
-    ).join('');
-    if (prev && staff.some(u => u.username === prev)) sel.value = prev;
-    else if (staff[0]) sel.value = staff[0].username;
-    renderBatchDayChips();
-  }
-
-  function renderBatchDayChips() {
-    const box = document.getElementById('batchDayChips');
-    const countEl = document.getElementById('adminPickedDayCount');
-    if (countEl) countEl.textContent = adminPickedDays.size;
-    if (!box) return;
-
-    const ym = document.getElementById('monthPicker').value;
-    if (!ym) return;
-    const [year, month] = ym.split('-').map(Number);
-    const daysInMonth = new Date(year, month, 0).getDate();
-    const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
-    const username = document.getElementById('batchTargetUser').value;
-
-    const leaveMap = {};
-    (dbData.requests || []).forEach(r => {
-      if (!r.changeType && r.status !== '已取消' && r.status !== '未通過' && (r.type === 'V' || r.status === '已通過')) {
-        leaveMap[`${String(r.username || '').trim()}_${normalizeDateStr(r.date)}`] = String(r.type || '').trim();
-      }
-    });
-
-    let html = '';
-    for (let d = 1; d <= daysInMonth; d++) {
-      const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      const dow = new Date(year, month - 1, d).getDay();
-      const cls = ['day-pick-btn'];
-      if (dow === 0 || dow === 6) cls.push('weekend-pick');
-      if (adminPickedDays.has(dateStr)) cls.push('selected');
-      const mark = username ? (leaveMap[`${username}_${dateStr}`] || '') : '';
-      const sub = mark ? `${weekNames[dow]}·${escapeHtml(mark)}` : `${weekNames[dow]}`;
-      html += `<button type="button" class="${cls.join(' ')}" onclick="toggleAdminPickedDay('${dateStr}')">${d}<small>(${sub})</small></button>`;
-    }
-    box.innerHTML = html;
-  }
-
-  function toggleAdminPickedDay(dateStr) {
-    adminPickedDays.has(dateStr) ? adminPickedDays.delete(dateStr) : adminPickedDays.add(dateStr);
-    renderBatchDayChips();
-  }
-
-  function clearBatchDayChips() {
-    adminPickedDays.clear();
-    renderBatchDayChips();
-  }
-
-  function toggleBatchWeekends() {
-    const ym = document.getElementById('monthPicker').value;
-    if (!ym) return;
-    const [year, month] = ym.split('-').map(Number);
-    const daysInMonth = new Date(year, month, 0).getDate();
-    const weekendDates = [];
-    for (let d = 1; d <= daysInMonth; d++) {
-      const dow = new Date(year, month - 1, d).getDay();
-      if (dow === 0 || dow === 6) {
-        weekendDates.push(`${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
-      }
-    }
-    const allSelected = weekendDates.every(ds => adminPickedDays.has(ds));
-    weekendDates.forEach(ds => allSelected ? adminPickedDays.delete(ds) : adminPickedDays.add(ds));
-    renderBatchDayChips();
-  }
-
-  async function selectBatchGroupAll() {
-    const username = document.getElementById('batchTargetUser').value;
-    const userObj = (dbData.users || []).find(u => u.username === username);
-    if (!userObj) return alert('請先選擇員工');
-    const days = Array.from(adminPickedDays).sort();
-    if (!days.length) return alert('請先勾選至少一天');
-
-    const groupUsers = (dbData.users || []).filter(u => u.role !== 'admin' && u.group === userObj.group);
-    const newType = document.getElementById('batchLeaveType').value;
-    const reason = document.getElementById('batchReasonInput').value.trim();
-    if (!confirm(`確定將 ${userObj.group} 組共 ${groupUsers.length} 人、${days.length} 天批次設為「${newType}」嗎？`)) return;
-
-    const edits = [];
-    groupUsers.forEach(u => days.forEach(date => edits.push({
-      username: u.username, name: u.name, group: u.group, date, oldType: '', newType
-    })));
-    await sendAdminBatchEdits(edits, reason);
-  }
-
-  async function submitAdminBatchDays(mode) {
-    const username = document.getElementById('batchTargetUser').value;
-    const userObj = (dbData.users || []).find(u => u.username === username);
-    if (!userObj) return alert('請先選擇員工');
-    const days = Array.from(adminPickedDays).sort();
-    if (!days.length) return alert('請先勾選至少一天');
-
-    const newType = mode === 'clear' ? '' : document.getElementById('batchLeaveType').value;
-    const reason = document.getElementById('batchReasonInput').value.trim();
-    const label = mode === 'clear' ? '刪除／清除' : `新增／覆蓋為「${newType}」`;
-    const shortList = days.map(formatShortDate).join('、');
-    if (!confirm(`確定將 ${userObj.name} 的 ${days.length} 天（${shortList}）批次${label}嗎？`)) return;
-
-    const edits = days.map(date => ({
-      username: userObj.username, name: userObj.name, group: userObj.group, date, oldType: '', newType
-    }));
-    await sendAdminBatchEdits(edits, reason);
-  }
-
-  async function sendAdminBatchEdits(edits, reason) {
-    const res = await apiCall({
-      action: 'adminBatchEditSchedule',
-      adminUsername: currentUser.username,
-      adminName: currentUser.name,
-      reason,
-      edits
-    });
-    const synced = Boolean(res && res.ok);
-    const now24 = getNow24String();
-    edits.forEach(ed => appendAuditLog({
-      time: now24, adminName: currentUser.name, targetName: ed.name,
-      targetGroup: ed.group, date: ed.date, fromType: ed.oldType, toType: ed.newType, reason, synced
-    }));
-    alert(res?.msg || (synced ? '批次更新完成' : '批次更新失敗，請確認 GAS 已部署 adminBatchEditSchedule'));
-    if (synced) {
-      adminPickedDays.clear();
-      await refreshData();
-    }
   }
 
   function syncNextMonthBatchUI() {
@@ -995,6 +801,21 @@
     }
   }
 
+  function syncBatchSelectedStyles() {
+    const normalizedSet = new Set(
+      Array.from(selectedBatchDates).map(normalizeBatchDate).filter(Boolean)
+    );
+    selectedBatchDates = normalizedSet;
+
+    document.querySelectorAll('#batchCalendarGrid .day-pick-btn').forEach(btn => {
+      const d = normalizeBatchDate(btn.dataset.date);
+      const active = normalizedSet.has(d);
+      btn.classList.toggle('is-selected', active);
+      btn.classList.toggle('selected', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
   function renderBatchCalendar() {
     const { nextYm: nxt } = getCurrentAndNextYearMonth();
     const ym = (currentUser && currentUser.role !== 'admin')
@@ -1014,26 +835,29 @@
       const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
       const isSelected = selectedBatchDates.has(dateStr);
 
-      const classes = ['day-pick-btn'];
+      const classes = ['btn-sm', 'day-pick-btn'];
       if (isWeekend) classes.push('weekend-pick');
-      if (isSelected) classes.push('selected');
+      if (isSelected) classes.push('selected', 'is-selected');
 
-      html += `<button type="button" class="${classes.join(' ')}" onclick="toggleBatchDate('${dateStr}')">${d}<small>(${weekLabel})</small></button>`;
+      html += `<button type="button" class="${classes.join(' ')}" data-date="${dateStr}" aria-pressed="${isSelected}" onclick="toggleBatchDate('${dateStr}')">${d}(${weekLabel})</button>`;
     }
 
     document.getElementById('batchCalendarGrid').innerHTML = html;
+    syncBatchSelectedStyles();
     updateBatchSummary();
   }
 
   function toggleBatchDate(dateStr) {
-    if (currentUser && currentUser.role !== 'admin' && !isNextMonthDate(dateStr)) {
+    const normDate = normalizeBatchDate(dateStr);
+    if (!normDate) return;
+    if (currentUser && currentUser.role !== 'admin' && !isNextMonthDate(normDate)) {
       const { nextSlashYm } = getCurrentAndNextYearMonth();
       return alert(`員工端只能在當月勾選下個月（${nextSlashYm}）的正常排休！`);
     }
-    if (selectedBatchDates.has(dateStr)) {
-      selectedBatchDates.delete(dateStr);
+    if (selectedBatchDates.has(normDate)) {
+      selectedBatchDates.delete(normDate);
     } else {
-      selectedBatchDates.add(dateStr);
+      selectedBatchDates.add(normDate);
     }
     renderBatchCalendar();
   }
@@ -1046,7 +870,7 @@
   function updateBatchSummary() {
     const summaryEl = document.getElementById('selectedBatchSummary');
     if (!summaryEl) return;
-    const sorted = Array.from(selectedBatchDates).sort();
+    const sorted = Array.from(selectedBatchDates).map(normalizeBatchDate).filter(Boolean).sort();
     summaryEl.textContent = sorted.length > 0
       ? `共 ${sorted.length} 天：${sorted.map(formatShortDate).join('、')}`
       : '尚未選取';
@@ -1054,7 +878,7 @@
 
   async function submitBatchV() {
     const { nextSlashYm } = getCurrentAndNextYearMonth();
-    const dates = Array.from(selectedBatchDates).sort();
+    const dates = Array.from(selectedBatchDates).map(normalizeBatchDate).filter(Boolean).sort();
     if (dates.length === 0) return alert('請先點選至少一個日期');
 
     const nonNextMonthDates = (currentUser && currentUser.role !== 'admin')
