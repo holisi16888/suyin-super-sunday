@@ -55,6 +55,24 @@
       line-height: 1.5;
       margin: 8px 0 12px;
     }
+    .temp-time-box {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 10px;
+    }
+    .temp-time-box label {
+      font-size: 15px;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 8px; }
     th, td { border: 1px solid var(--border); padding: 6px 4px; text-align: center; white-space: nowrap; }
@@ -248,7 +266,7 @@
       <h3>📝 登記請假申請（需審核，同一天只能有一種假別）</h3>
       <div class="row">
         <input type="date" id="reqDate">
-        <select id="reqType">
+        <select id="reqType" onchange="syncTempTimeFields()">
           <option value="特">特（特休）</option>
           <option value="事">事（事假）</option>
           <option value="病">病（病假）</option>
@@ -256,6 +274,11 @@
           <option value="臨">臨（其他）</option>
         </select>
         <button onclick="submitLeave()">送出申請</button>
+      </div>
+      <div id="tempTimeGroup" class="temp-time-box hidden">
+        <span style="font-size:14px;color:#1e3a8a;font-weight:600;">※ 選「臨（其他）」需填寫起訖時間（結束須晚於開始）：</span>
+        <label>開始時間 <input type="time" id="reqStartTime" step="900"></label>
+        <label>結束時間 <input type="time" id="reqEndTime" step="900"></label>
       </div>
     </div>
 
@@ -330,7 +353,7 @@
       </details>
     </div>
 
-    <!-- 管理者：審核區塊（支援多筆勾選批次回覆） -->
+    <!-- 管理者：審核區塊（支援多筆勾選批次回覆與狀態受限批次刪除） -->
     <div id="reviewSection" class="card hidden">
       <h3>✅ 請假申請審核</h3>
       <div class="batch-review-bar">
@@ -338,10 +361,12 @@
           <button type="button" class="btn-gray btn-sm" onclick="toggleSelectAllReview(true)">全選</button>
           <button type="button" class="btn-gray btn-sm" onclick="toggleSelectAllReview(false)">取消全選</button>
           <span style="font-size:15px;color:#334155;">已勾選：<strong id="selectedReviewCount">0</strong> 筆</span>
+          <span id="reviewDeleteHint" style="font-size:14px;color:#64748b;">（批次刪除僅限「未通過／已取消」）</span>
         </div>
         <div class="row" style="gap:8px;">
           <button type="button" class="btn-success btn-sm" onclick="batchReviewLeaves('已通過')">批次通過</button>
           <button type="button" class="btn-danger btn-sm" onclick="batchReviewLeaves('未通過')">批次不通過</button>
+          <button type="button" id="batchDeleteReviewBtn" class="btn-danger btn-sm" onclick="batchDeleteReviewLeaves()" disabled>🗑️ 批次刪除</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -362,6 +387,27 @@
           <tbody id="reviewTbody"></tbody>
         </table>
       </div>
+      <details id="reviewAuditDetails" style="margin-top:14px;">
+        <summary style="cursor:pointer;font-size:15px;font-weight:600;color:#334155;">
+          🧾 管理者審核批次刪除操作紀錄（本機快取，最多 200 筆）
+        </summary>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>刪除時間</th>
+                <th>管理者</th>
+                <th>紀錄 ID</th>
+                <th>員工／組別</th>
+                <th>日期／假別</th>
+                <th>原狀態</th>
+                <th>原因</th>
+              </tr>
+            </thead>
+            <tbody id="reviewAuditTbody"></tbody>
+          </table>
+        </div>
+      </details>
     </div>
 
     <!-- 管理者：人員與組別管理區塊 -->
@@ -503,7 +549,9 @@
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbzR0U6PSJssj7abuwO948ryhM38iw1nEEIEp2oNMnyTaHWPVLKX8HnTzxUbuI85zkOk/exec';
   const AUDIT_STORAGE_KEY = 'leave_sys_admin_audit_logs';
+  const REVIEW_AUDIT_STORAGE_KEY = 'leave_sys_review_audit_logs';
   const ABC_SHARED_GROUPS = ['A', 'B', 'C'];
+  const DELETABLE_REVIEW_STATUSES = new Set(['未通過', '已取消']);
 
   const LEAVE_LABELS = {
     'V': 'V（正常排休）',
@@ -637,6 +685,34 @@
     return `${Number(parts[1])}/${Number(parts[2])}`;
   }
 
+  function toMinutes(hhmm) {
+    const m = String(hhmm || '').match(/^(\d{2}):(\d{2})$/);
+    if (!m) return NaN;
+    return Number(m[1]) * 60 + Number(m[2]);
+  }
+
+  function syncTempTimeFields() {
+    const typeEl = document.getElementById('reqType');
+    const groupEl = document.getElementById('tempTimeGroup');
+    const startEl = document.getElementById('reqStartTime');
+    const endEl = document.getElementById('reqEndTime');
+    if (!typeEl || !groupEl || !startEl || !endEl) return;
+
+    const isTemp = typeEl.value === '臨';
+    groupEl.classList.toggle('hidden', !isTemp);
+    if (!isTemp) {
+      startEl.value = '';
+      endEl.value = '';
+    }
+  }
+
+  function formatTimeRange(rec) {
+    if (!rec) return '';
+    if (rec.timeRange) return String(rec.timeRange).trim();
+    if (rec.startTime && rec.endTime) return `${rec.startTime}-${rec.endTime}`;
+    return '';
+  }
+
   function findExistingLeaveOnDate(username, dateStr, excludeId = '') {
     const cleanUser = String(username || '').trim();
     const cleanDate = normalizeDateStr(dateStr);
@@ -701,6 +777,41 @@
     `).join('') || '<tr><td colspan="6" style="color:#64748b;">尚無管理者改假紀錄</td></tr>';
   }
 
+  function loadReviewAuditLogs() {
+    try {
+      const raw = localStorage.getItem(REVIEW_AUDIT_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function appendReviewAuditLogs(entries) {
+    if (!Array.isArray(entries) || entries.length === 0) return;
+    const logs = loadReviewAuditLogs();
+    const merged = [...entries.reverse(), ...logs].slice(0, 200);
+    localStorage.setItem(REVIEW_AUDIT_STORAGE_KEY, JSON.stringify(merged));
+    renderReviewAuditLogs();
+  }
+
+  function renderReviewAuditLogs() {
+    const tbody = document.getElementById('reviewAuditTbody');
+    if (!tbody) return;
+    const logs = loadReviewAuditLogs();
+    tbody.innerHTML = logs.map(item => `
+      <tr>
+        <td>${escapeHtml(item.deletedAt)}</td>
+        <td>${escapeHtml(item.actorName)}</td>
+        <td>${escapeHtml(item.recordId)}</td>
+        <td>${escapeHtml(item.targetName)} (${escapeHtml(item.targetGroup)})</td>
+        <td>${escapeHtml(item.dateSummary)} / ${escapeHtml(item.typeSummary)}</td>
+        <td><span class="badge badge-cancel">${escapeHtml(item.previousStatus)}</span></td>
+        <td>${escapeHtml(item.reason || '-')}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="7" style="color:#64748b;">尚無審核批次刪除紀錄</td></tr>';
+  }
+
   const today = new Date();
   const { currentYm, nextYm } = getCurrentAndNextYearMonth();
   document.getElementById('monthPicker').value = currentYm;
@@ -708,8 +819,10 @@
   document.getElementById('batchMonthPicker').min = nextYm;
   document.getElementById('batchMonthPicker').max = nextYm;
   document.getElementById('reqDate').value = currentYm + '-' + String(today.getDate()).padStart(2, '0');
+  syncTempTimeFields();
   syncNextMonthBatchUI();
   renderBatchCalendar();
+  renderReviewAuditLogs();
 
   const savedUser = localStorage.getItem('leave_sys_user');
   if (savedUser) {
@@ -792,6 +905,7 @@
     if (!isAdmin) {
       const titleGroupText = isABC ? 'A / B / C' : currentUser.group;
       document.getElementById('scheduleTitle').textContent = `📅 ${titleGroupText} 排假表（V 直接匯入顯示，假別需審核通過）`;
+      syncTempTimeFields();
       syncNextMonthBatchUI();
       renderBatchCalendar();
       switchTab('schedule');
@@ -800,6 +914,7 @@
     }
 
     renderAuditLogs();
+    renderReviewAuditLogs();
     await refreshData();
   }
 
@@ -830,6 +945,7 @@
       renderReviewTable();
       renderUsersTable();
       renderAuditLogs();
+      renderReviewAuditLogs();
     } else {
       const deletableIds = new Set(getDeletableMyRecords().map(r => String(r.id)));
       selectedMyDeleteIds = new Set(Array.from(selectedMyDeleteIds).filter(id => deletableIds.has(String(id))));
@@ -1280,12 +1396,41 @@
     const existing = findExistingLeaveOnDate(currentUser.username, date);
     if (existing) return alert(`${formatShortDate(date)} 已有「${formatLeaveText(existing.type)}」紀錄，同一天只能有一種假別！`);
 
+    let startTime = '';
+    let endTime = '';
+    let timeRange = '';
+    if (type === '臨') {
+      startTime = document.getElementById('reqStartTime').value;
+      endTime = document.getElementById('reqEndTime').value;
+      if (!startTime || !endTime) {
+        return alert('請填寫「臨（其他）」的開始時間與結束時間！');
+      }
+      if (toMinutes(endTime) <= toMinutes(startTime)) {
+        return alert('「臨（其他）」的結束時間必須晚於開始時間！');
+      }
+      timeRange = `${startTime}-${endTime}`;
+    }
+
     const res = await apiCall({
-      action: 'submitLeave', username: currentUser.username, name: currentUser.name,
-      group: currentUser.group, date, type, status: '待審核'
+      action: 'submitLeave',
+      username: currentUser.username,
+      name: currentUser.name,
+      group: currentUser.group,
+      date,
+      type,
+      startTime,
+      endTime,
+      timeRange,
+      status: '待審核'
     });
     alert(res.msg);
-    if (res.ok) await refreshData();
+    if (res.ok) {
+      if (type === '臨') {
+        document.getElementById('reqStartTime').value = '';
+        document.getElementById('reqEndTime').value = '';
+      }
+      await refreshData();
+    }
   }
 
   function openAdjustVModal(id, currentDate) {
@@ -1535,6 +1680,8 @@
       if (pendingChange) statusText += '（審核中）';
 
       let displayType = formatLeaveText(r.type);
+      const rangeText = formatTimeRange(r);
+      if (r.type === '臨' && rangeText) displayType += ` ${rangeText}`;
       if (r.changeType === 'adjust_v') displayType = `修改 → ${formatShortDate(r.newDate)}`;
       else if (r.changeType === 'modify_leave') displayType = `修改為 ${formatShortDate(r.newDate)}（${formatLeaveText(r.newType)}）`;
       else if (r.changeType === 'cancel_leave') displayType = `取消 ${formatLeaveText(r.type)}`;
@@ -1575,8 +1722,26 @@
 
   function updateReviewSelectionUI() {
     const list = getVisibleReviewList();
-    document.getElementById('selectedReviewCount').textContent = selectedReviewIds.size;
+    const mapById = new Map(list.map(r => [String(r.id), r]));
+    const selectedRows = Array.from(selectedReviewIds).map(id => mapById.get(String(id))).filter(Boolean);
+    const deletableCount = selectedRows.filter(r => DELETABLE_REVIEW_STATUSES.has(String(r.status || '').trim())).length;
+    const blockedCount = selectedRows.length - deletableCount;
+
+    document.getElementById('selectedReviewCount').textContent = selectedRows.length;
     document.getElementById('selectAllReviewCheckbox').checked = list.length > 0 && list.every(r => selectedReviewIds.has(String(r.id)));
+
+    const delBtn = document.getElementById('batchDeleteReviewBtn');
+    const hintEl = document.getElementById('reviewDeleteHint');
+    if (delBtn) delBtn.disabled = deletableCount === 0;
+    if (hintEl) {
+      if (selectedRows.length === 0) {
+        hintEl.textContent = '（批次刪除僅限「未通過／已取消」）';
+      } else if (blockedCount > 0) {
+        hintEl.textContent = `（可刪 ${deletableCount} 筆，另 ${blockedCount} 筆非未通過／已取消將略過）`;
+      } else {
+        hintEl.textContent = `（可刪 ${deletableCount} 筆）`;
+      }
+    }
   }
 
   function toggleReviewCheckbox(id, checked) {
@@ -1607,6 +1772,88 @@
     await refreshData();
   }
 
+  async function batchDeleteReviewLeaves() {
+    if (!currentUser || currentUser.role !== 'admin') return;
+    const list = getVisibleReviewList();
+    const mapById = new Map(list.map(r => [String(r.id), r]));
+    const selectedRows = Array.from(selectedReviewIds).map(id => mapById.get(String(id))).filter(Boolean);
+    const deletableRows = selectedRows.filter(r => DELETABLE_REVIEW_STATUSES.has(String(r.status || '').trim()));
+    const blockedCount = selectedRows.length - deletableRows.length;
+
+    if (deletableRows.length === 0) {
+      return alert('僅能批次刪除狀態為「未通過」或「已取消」的紀錄！');
+    }
+
+    const reason = (prompt(
+      `即將刪除 ${deletableRows.length} 筆「未通過／已取消」紀錄${blockedCount > 0 ? `（略過 ${blockedCount} 筆）` : ''}。\n請輸入刪除原因（將寫入操作紀錄）：`,
+      '管理者批次清理已退回／已取消紀錄'
+    ) ?? '').trim();
+    if (reason === '' && !confirm('未填寫原因，仍要繼續批次刪除嗎？')) return;
+
+    const ids = deletableRows.map(r => String(r.id));
+    const now24 = getNow24String();
+    const auditEntries = deletableRows.map(r => {
+      let dateSummary = formatShortDate(r.date);
+      let typeSummary = formatLeaveText(r.type);
+      const rangeText = formatTimeRange(r);
+      if (r.type === '臨' && rangeText) typeSummary += ` ${rangeText}`;
+      if (r.changeType === 'adjust_v') { dateSummary = `${formatShortDate(r.date)} → ${formatShortDate(r.newDate)}`; typeSummary = '修改排休（V）'; }
+      else if (r.changeType === 'modify_leave') { dateSummary = `${formatShortDate(r.date)} → ${formatShortDate(r.newDate)}`; typeSummary = `${formatLeaveText(r.type)} → ${formatLeaveText(r.newType)}`; }
+      else if (r.changeType === 'cancel_leave') { dateSummary = `${formatShortDate(r.date)}（申請取消）`; typeSummary = `取消 ${formatLeaveText(r.type)}`; }
+      return {
+        deletedAt: now24,
+        actorName: currentUser.name,
+        recordId: r.id,
+        targetName: r.name,
+        targetGroup: r.group,
+        dateSummary,
+        typeSummary,
+        previousStatus: r.status,
+        reason: reason || '管理者批次刪除'
+      };
+    });
+
+    const batchRes = await apiCall({
+      action: 'batchDeleteLeave',
+      username: currentUser.username,
+      role: currentUser.role,
+      ids,
+      reason: reason || '管理者批次刪除'
+    }, true);
+
+    if (batchRes && batchRes.ok) {
+      appendReviewAuditLogs(auditEntries);
+      ids.forEach(id => selectedReviewIds.delete(String(id)));
+      alert(`已批次刪除 ${batchRes.deletedCount ?? ids.length} 筆紀錄${blockedCount > 0 ? `（略過 ${blockedCount} 筆）` : ''}，並留存操作紀錄。`);
+      await refreshData();
+      return;
+    }
+
+    setLoading(true);
+    let successCount = 0;
+    let failCount = 0;
+    const deletedEntries = [];
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      const singleRes = await apiCall({ action: 'deleteLeave', id, username: currentUser.username }, false);
+      if (singleRes && singleRes.ok) {
+        successCount++;
+        deletedEntries.push(auditEntries[i]);
+        selectedReviewIds.delete(String(id));
+      } else {
+        failCount++;
+      }
+    }
+    setLoading(false);
+    if (deletedEntries.length > 0) appendReviewAuditLogs(deletedEntries);
+    alert(
+      failCount === 0
+        ? `已批次刪除 ${successCount} 筆紀錄${blockedCount > 0 ? `（略過 ${blockedCount} 筆）` : ''}，並留存操作紀錄。`
+        : `批次刪除完成：成功 ${successCount} 筆、失敗 ${failCount} 筆（若 GAS 尚未支援 deleteLeave，請先檢查後端）。`
+    );
+    await refreshData();
+  }
+
   function renderReviewTable() {
     const tbody = document.getElementById('reviewTbody');
     const reviewList = (dbData.requests || []).filter(r => r.type !== 'V' || Boolean(r.changeType));
@@ -1621,6 +1868,8 @@
 
       let dateSummary = formatShortDate(r.date);
       let typeSummary = formatLeaveText(r.type);
+      const rangeText = formatTimeRange(r);
+      if (r.type === '臨' && rangeText) typeSummary += ` ${rangeText}`;
       if (r.changeType === 'adjust_v') { dateSummary = `${formatShortDate(r.date)} → ${formatShortDate(r.newDate)}`; typeSummary = '修改排休（V）'; }
       else if (r.changeType === 'modify_leave') { dateSummary = `${formatShortDate(r.date)} → ${formatShortDate(r.newDate)}`; typeSummary = `${formatLeaveText(r.type)} → ${formatLeaveText(r.newType)}`; }
       else if (r.changeType === 'cancel_leave') { dateSummary = `${formatShortDate(r.date)}（申請取消）`; typeSummary = `取消 ${formatLeaveText(r.type)}`; }
