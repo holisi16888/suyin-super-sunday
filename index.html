@@ -20,6 +20,18 @@
     .container { max-width: 1100px; margin: 0 auto; }
     .card { background: var(--card); border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
     h1, h2, h3 { margin-top: 0; }
+    .vn-sub {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #475569;
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+    .vn-sub-center {
+      text-align: center;
+      margin-bottom: 10px;
+    }
     .hidden { display: none !important; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     input, select, button { padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 17px; }
@@ -236,7 +248,8 @@
 <div class="container">
   <!-- 登入畫面 -->
   <div id="loginView" class="card login-box">
-    <h2 style="text-align:center;">📅 員工排假系統</h2>
+    <h2 style="text-align:center;margin-bottom:2px;">📅 員工排假系統</h2>
+    <div class="vn-sub vn-sub-center">Hệ thống đăng ký nghỉ phép nhân viên</div>
     <input type="text" id="loginUser" placeholder="請輸入帳號 (預設管理者: admin)">
     <input type="password" id="loginPass" placeholder="請輸入密碼 (預設: 1234)">
     <button onclick="doLogin()">登入系統</button>
@@ -250,6 +263,7 @@
     <div class="card header-bar">
       <div>
         <h3 style="margin:0;" id="welcomeText">歡迎</h3>
+        <div class="vn-sub" id="welcomeVnText">Xin chào</div>
         <small id="roleText" style="color:#64748b;font-size:14px;"></small>
       </div>
       <div class="row">
@@ -263,7 +277,10 @@
 
     <!-- 員工專區：送出請假單（需審核：特、事、病、月、臨） -->
     <div id="empApplyCard" class="card hidden">
-      <h3>📝 登記請假申請（需審核，同一天只能有一種假別）</h3>
+      <h3>
+        📝 登記請假申請（需審核，同一天只能有一種假別）
+        <span class="vn-sub">Đăng ký xin nghỉ phép (Cần duyệt, mỗi ngày chỉ chọn một loại phép)</span>
+      </h3>
       <div class="row">
         <input type="date" id="reqDate">
         <select id="reqType" onchange="syncTempTimeFields()">
@@ -285,7 +302,10 @@
     <!-- 員工專區：批次排休假表日期（V：正常排休，限當月勾選下個月） -->
     <div id="empBatchCard" class="card hidden">
       <div class="header-bar">
-        <h3 style="margin:0;" id="batchTitle">☑️ 批次排休假表日期（V：正常排休，限勾選下個月）</h3>
+        <div>
+          <h3 style="margin:0;" id="batchTitle">☑️ 批次排休假表日期（V：正常排休，限勾選下個月）</h3>
+          <span class="vn-sub" id="batchVnTitle">Chọn hàng loạt ngày nghỉ định kỳ (V: Nghỉ định kỳ, chỉ chọn tháng sau)</span>
+        </div>
         <input type="month" id="batchMonthPicker" disabled title="員工端僅開放勾選下個月的正常排休">
       </div>
       <div class="info-note" id="batchRuleNote"></div>
@@ -311,7 +331,10 @@
     <!-- 排假表區塊（員工與管理者共用） -->
     <div id="scheduleSection" class="card">
       <div class="header-bar">
-        <h3 id="scheduleTitle" style="margin:0;">排假表</h3>
+        <div>
+          <h3 id="scheduleTitle" style="margin:0;">排假表</h3>
+          <span class="vn-sub" id="scheduleVnTitle">Bảng lịch nghỉ phép</span>
+        </div>
         <div class="row" style="gap:8px;">
           <input type="month" id="monthPicker" onchange="onMonthPickerChange()">
           <button type="button" id="exportCsvBtn" class="btn-success btn-sm" onclick="exportScheduleCsv()">📥 匯出 CSV</button>
@@ -334,6 +357,7 @@
       <details id="adminAuditDetails" class="hidden" style="margin-top:14px;">
         <summary style="cursor:pointer;font-size:15px;font-weight:600;color:#334155;">
           📜 管理者改假操作紀錄（本機快取，最多 200 筆）
+          <span class="vn-sub" style="display:inline;margin-left:6px;">Lịch sử sửa lịch nghỉ của quản trị viên</span>
         </summary>
         <div class="table-wrap">
           <table>
@@ -355,7 +379,10 @@
 
     <!-- 管理者：審核區塊（支援多筆勾選批次回覆與狀態受限批次刪除） -->
     <div id="reviewSection" class="card hidden">
-      <h3>✅ 請假申請審核</h3>
+      <h3>
+        ✅ 請假申請審核
+        <span class="vn-sub">Duyệt đơn xin nghỉ phép</span>
+      </h3>
       <div class="batch-review-bar">
         <div class="row" style="gap:8px;">
           <button type="button" class="btn-gray btn-sm" onclick="toggleSelectAllReview(true)">全選</button>
@@ -390,6 +417,7 @@
       <details id="reviewAuditDetails" style="margin-top:14px;">
         <summary style="cursor:pointer;font-size:15px;font-weight:600;color:#334155;">
           🧾 管理者審核批次刪除操作紀錄（本機快取，最多 200 筆）
+          <span class="vn-sub" style="display:inline;margin-left:6px;">Lịch sử xóa hàng loạt đơn duyệt</span>
         </summary>
         <div class="table-wrap">
           <table>
@@ -412,7 +440,10 @@
 
     <!-- 管理者：人員與組別管理區塊 -->
     <div id="usersSection" class="card hidden">
-      <h3>➕ 新增人員</h3>
+      <h3>
+        ➕ 新增人員
+        <span class="vn-sub">Thêm nhân viên mới</span>
+      </h3>
       <div class="row" style="margin-bottom:16px;">
         <input type="text" id="newUser" placeholder="帳號">
         <input type="text" id="newPass" placeholder="密碼">
@@ -425,7 +456,10 @@
         <button onclick="addUser()">新增人員</button>
       </div>
 
-      <h3>👥 現有人員清單（可直接修改組別或刪除）</h3>
+      <h3>
+        👥 現有人員清單（可直接修改組別或刪除）
+        <span class="vn-sub">Danh sách nhân viên hiện tại (Có thể đổi nhóm hoặc xóa)</span>
+      </h3>
       <div class="table-wrap">
         <table>
           <thead>
@@ -445,7 +479,10 @@
     <!-- 員工：個人申請狀態紀錄 -->
     <div id="myReqCard" class="card hidden" tabindex="-1">
       <div class="header-bar">
-        <h3 style="margin:0;">📋 我的請假與排休紀錄</h3>
+        <div>
+          <h3 style="margin:0;">📋 我的請假與排休紀錄</h3>
+          <span class="vn-sub">Lịch sử đăng ký nghỉ phép của tôi</span>
+        </div>
         <span class="batch-delete-hint">點擊可刪除的列填色後，按 <strong>Delete / Backspace</strong> 鍵即可一次刪除</span>
       </div>
       <div class="info-note" id="changeRuleNote"></div>
@@ -484,7 +521,8 @@
 <!-- 員工簡化日期／假別變更輸入視窗 -->
 <div id="dateModal" class="modal-backdrop date-modal hidden">
   <div class="card" style="max-width:360px;width:100%;margin:0;">
-    <h3 id="dateModalTitle" style="margin-bottom:10px;">修改排休</h3>
+    <h3 id="dateModalTitle" style="margin-bottom:2px;">修改排休</h3>
+    <span class="vn-sub" id="dateModalVnTitle" style="margin-bottom:10px;">Chỉnh sửa lịch nghỉ</span>
     <p id="dateModalDesc" style="font-size:15px;color:#475569;margin:0 0 12px;"></p>
     <div style="margin-bottom:12px;">
       <label style="display:block;font-size:15px;margin-bottom:4px;">新日期</label>
@@ -511,7 +549,8 @@
 <!-- 管理者直接修改假表儲存格視窗 -->
 <div id="adminCellModal" class="modal-backdrop admin-modal hidden">
   <div class="card" style="max-width:400px;width:100%;margin:0;">
-    <h3 style="margin-bottom:8px;">🛠️ 管理者直接修改假表</h3>
+    <h3 style="margin-bottom:2px;">🛠️ 管理者直接修改假表</h3>
+    <span class="vn-sub" style="margin-bottom:8px;">Quản trị viên sửa trực tiếp bảng nghỉ</span>
     <p id="adminCellDesc" style="font-size:15px;color:#334155;margin:0 0 12px;"></p>
     <div id="adminCellPendingNotice" class="alert alert-info hidden" style="margin-bottom:12px;"></div>
     <div style="margin-bottom:12px;">
@@ -884,16 +923,17 @@
     document.getElementById('loginView').classList.add('hidden');
     document.getElementById('mainView').classList.remove('hidden');
     document.getElementById('welcomeText').textContent = `你好，${currentUser.name} (${currentUser.username})`;
+    document.getElementById('welcomeVnText').textContent = `Xin chào, ${currentUser.name} (${currentUser.username})`;
 
     const isAdmin = currentUser.role === 'admin';
     const normGroup = normalizeGroupName(currentUser.group);
     const isABC = ABC_SHARED_GROUPS.includes(normGroup);
 
     document.getElementById('roleText').textContent = isAdmin
-      ? '身份：系統管理者（可查看全部組別、直接改假表、審核與匯出 CSV）'
+      ? '身份：系統管理者（可查看全部組別、直接改假表、審核與匯出 CSV） — Chức vụ: Quản trị viên'
       : isABC
-        ? `身份：一般員工 ｜ 所屬組別：${currentUser.group}（可查看 A、B、C 組假表）`
-        : `身份：一般員工 ｜ 所屬組別：${currentUser.group}（僅可查看自己組別假表）`;
+        ? `身份：一般員工 ｜ 所屬組別：${currentUser.group}（可查看 A、B、C 組假表） — Chức vụ: Nhân viên ｜ Nhóm: ${currentUser.group}`
+        : `身份：一般員工 ｜ 所屬組別：${currentUser.group}（僅可查看自己組別假表） — Chức vụ: Nhân viên ｜ Nhóm: ${currentUser.group}`;
 
     document.getElementById('empApplyCard').classList.toggle('hidden', isAdmin);
     document.getElementById('empBatchCard').classList.toggle('hidden', isAdmin);
@@ -905,12 +945,14 @@
     if (!isAdmin) {
       const titleGroupText = isABC ? 'A / B / C' : currentUser.group;
       document.getElementById('scheduleTitle').textContent = `📅 ${titleGroupText} 排假表（V 直接匯入顯示，假別需審核通過）`;
+      document.getElementById('scheduleVnTitle').textContent = `Bảng lịch nghỉ ${titleGroupText} (V hiển thị trực tiếp, các loại phép khác cần được duyệt)`;
       syncTempTimeFields();
       syncNextMonthBatchUI();
       renderBatchCalendar();
       switchTab('schedule');
     } else {
       document.getElementById('scheduleTitle').textContent = `📅 全部分組排假表（V 直接匯入顯示，假別需審核通過）`;
+      document.getElementById('scheduleVnTitle').textContent = `Bảng lịch nghỉ tất cả các nhóm (V hiển thị trực tiếp, các loại phép khác cần được duyệt)`;
     }
 
     renderAuditLogs();
@@ -981,6 +1023,10 @@
     const titleEl = document.getElementById('batchTitle');
     if (titleEl) {
       titleEl.textContent = `☑️ 批次排休假表日期（V：正常排休，限勾選下個月 ${slashNxt}）`;
+    }
+    const vnTitleEl = document.getElementById('batchVnTitle');
+    if (vnTitleEl) {
+      vnTitleEl.textContent = `Chọn hàng loạt ngày nghỉ định kỳ (V: Nghỉ định kỳ, chỉ chọn tháng sau ${slashNxt})`;
     }
     const noteEl = document.getElementById('batchRuleNote');
     if (noteEl) {
@@ -1224,7 +1270,7 @@
 
     groups.forEach(grp => {
       const displayGrp = groupLabels[grp] || grp;
-      html += `<h4 style="margin:14px 0 4px;">組別：${escapeHtml(displayGrp)}</h4>`;
+      html += `<h4 style="margin:14px 0 4px;">組別：${escapeHtml(displayGrp)}<span class="vn-sub" style="display:inline;margin-left:8px;">Nhóm: ${escapeHtml(displayGrp)}</span></h4>`;
       html += `<div class="table-wrap"><table class="schedule-table"><thead><tr><th class="name-col">姓名</th>`;
       for (let d = 1; d <= daysInMonth; d++) {
         const dayOfWeek = new Date(year, month - 1, d).getDay();
@@ -1441,6 +1487,7 @@
     const isFutureDirect = rel === 'future';
     modalState = { mode: isFutureDirect ? 'direct_v_date' : 'adjust_v', targetId: id, currentDate: cleanDate };
     document.getElementById('dateModalTitle').textContent = isFutureDirect ? '修改排休日期（尚未到月份，不需審核）' : '申請修改當月排休（需管理者審核）';
+    document.getElementById('dateModalVnTitle').textContent = isFutureDirect ? 'Đổi ngày nghỉ (Tháng sau, không cần duyệt)' : 'Xin đổi lịch nghỉ tháng này (Cần quản trị viên duyệt)';
     document.getElementById('dateModalDesc').textContent = `原正常排休日期：${formatShortDate(cleanDate)}，不可更換到同一天：`;
     document.getElementById('modalDateInput').value = cleanDate;
     document.getElementById('modalTypeWrap').classList.add('hidden');
@@ -1451,6 +1498,7 @@
   function openModifyLeaveModal(id, currentDate, currentType) {
     modalState = { mode: 'modify_leave', targetId: id, currentDate: normalizeDateStr(currentDate), currentType };
     document.getElementById('dateModalTitle').textContent = '修改假別／日期（需管理者審核）';
+    document.getElementById('dateModalVnTitle').textContent = 'Đổi loại phép / ngày (Cần quản trị viên duyệt)';
     document.getElementById('dateModalDesc').textContent = `原紀錄：${formatShortDate(currentDate)}（${formatLeaveText(currentType)}），不可更換到同一天：`;
     document.getElementById('modalDateInput').value = normalizeDateStr(currentDate);
     document.getElementById('modalTypeSelect').value = currentType || '特';
@@ -1657,7 +1705,7 @@
     const area = document.getElementById('alertArea');
     if (myReqs.length > 0) {
       const msgs = myReqs.map(r => `<b>${escapeHtml(formatShortDate(r.date))} (${escapeHtml(formatLeaveText(r.type))})</b>`).join('、');
-      area.innerHTML = `<div class="alert alert-danger">⚠️ <b>退回提示：</b>您有以下申請未通過審核：${msgs}，請重新規劃或聯繫管理者。</div>`;
+      area.innerHTML = `<div class="alert alert-danger">⚠️ <b>退回提示：</b>您有以下申請未通過審核：${msgs}，請重新規劃或聯繫管理者。<span class="vn-sub">Cảnh báo từ chối: Đơn của bạn chưa được duyệt, vui lòng sắp xếp lại hoặc liên hệ quản trị viên.</span></div>`;
     } else {
       area.innerHTML = '';
     }
