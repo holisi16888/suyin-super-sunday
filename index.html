@@ -32,6 +32,17 @@
       text-align: center;
       margin-bottom: 10px;
     }
+    .btn-vn {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      line-height: 1.15;
+      opacity: 0.92;
+      margin-top: 1px;
+    }
+    button.btn-sm .btn-vn {
+      font-size: 10px;
+    }
     .hidden { display: none !important; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     input, select, button { padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 17px; }
@@ -243,7 +254,7 @@
 </head>
 <body>
 
-<div id="loading" class="loading-mask hidden">資料處理中，請稍候...</div>
+<div id="loading" class="loading-mask hidden">資料處理中，請稍候... / Đang xử lý dữ liệu...</div>
 
 <div class="container">
   <!-- 登入畫面 -->
@@ -252,7 +263,7 @@
     <div class="vn-sub vn-sub-center">Hệ thống đăng ký nghỉ phép nhân viên</div>
     <input type="text" id="loginUser" placeholder="請輸入帳號 (預設管理者: admin)">
     <input type="password" id="loginPass" placeholder="請輸入密碼 (預設: 1234)">
-    <button onclick="doLogin()">登入系統</button>
+    <button onclick="doLogin()">登入系統<span class="btn-vn">Đăng nhập</span></button>
     <p style="font-size:14px;color:#64748b;margin-top:12px;text-align:center;">
       測試員工帳號：emp1 / emp2 (A組)、emp3 (B組)，密碼皆為 1234
     </p>
@@ -267,8 +278,8 @@
         <small id="roleText" style="color:#64748b;font-size:14px;"></small>
       </div>
       <div class="row">
-        <button class="btn-gray btn-sm" onclick="refreshData()">🔄 重新整理</button>
-        <button class="btn-danger btn-sm" onclick="logout()">登出</button>
+        <button class="btn-gray btn-sm" onclick="refreshData()">🔄 重新整理<span class="btn-vn">Làm mới</span></button>
+        <button class="btn-danger btn-sm" onclick="logout()">登出<span class="btn-vn">Đăng xuất</span></button>
       </div>
     </div>
 
@@ -284,13 +295,13 @@
       <div class="row">
         <input type="date" id="reqDate">
         <select id="reqType" onchange="syncTempTimeFields()">
-          <option value="特">特（特休）</option>
-          <option value="事">事（事假）</option>
-          <option value="病">病（病假）</option>
-          <option value="月">月（生理假）</option>
-          <option value="臨">臨（其他）</option>
+          <option value="特">特（特休） / Phép năm</option>
+          <option value="事">事（事假） / Nghỉ việc riêng</option>
+          <option value="病">病（病假） / Nghỉ ốm</option>
+          <option value="月">月（生理假） / Nghỉ sinh lý</option>
+          <option value="臨">臨（其他） / Khác</option>
         </select>
-        <button onclick="submitLeave()">送出申請</button>
+        <button onclick="submitLeave()">送出申請<span class="btn-vn">Gửi đơn</span></button>
       </div>
       <div id="tempTimeGroup" class="temp-time-box hidden">
         <span style="font-size:14px;color:#1e3a8a;font-weight:600;">※ 選「臨（其他）」需填寫起訖時間（結束須晚於開始）：</span>
@@ -315,17 +326,17 @@
           已選取日期：<strong id="selectedBatchSummary">尚未選取</strong>
         </div>
         <div class="row">
-          <button type="button" class="btn-gray btn-sm" onclick="clearBatchDates()">清除選取</button>
-          <button type="button" class="btn-success" onclick="submitBatchV()">確認批次輸入 V</button>
+          <button type="button" class="btn-gray btn-sm" onclick="clearBatchDates()">清除選取<span class="btn-vn">Bỏ chọn</span></button>
+          <button type="button" class="btn-success" onclick="submitBatchV()">確認批次輸入 V<span class="btn-vn">Xác nhận nhập V</span></button>
         </div>
       </div>
     </div>
 
     <!-- 管理者功能分頁 -->
     <div id="adminTabs" class="tabs hidden">
-      <button class="tab-btn active" onclick="switchTab('schedule')">📅 全部排假表</button>
-      <button class="tab-btn" onclick="switchTab('review')">✅ 請假審核 (<span id="pendingCount">0</span>)</button>
-      <button class="tab-btn" onclick="switchTab('users')">👥 人員與組別管理</button>
+      <button class="tab-btn active" onclick="switchTab('schedule')">📅 全部排假表<span class="btn-vn">Tất cả lịch nghỉ</span></button>
+      <button class="tab-btn" onclick="switchTab('review')">✅ 請假審核 (<span id="pendingCount">0</span>)<span class="btn-vn">Duyệt đơn</span></button>
+      <button class="tab-btn" onclick="switchTab('users')">👥 人員與組別管理<span class="btn-vn">Quản lý nhân sự & nhóm</span></button>
     </div>
 
     <!-- 排假表區塊（員工與管理者共用） -->
@@ -337,7 +348,7 @@
         </div>
         <div class="row" style="gap:8px;">
           <input type="month" id="monthPicker" onchange="onMonthPickerChange()">
-          <button type="button" id="exportCsvBtn" class="btn-success btn-sm" onclick="exportScheduleCsv()">📥 匯出 CSV</button>
+          <button type="button" id="exportCsvBtn" class="btn-success btn-sm" onclick="exportScheduleCsv()">📥 匯出 CSV<span class="btn-vn">Xuất CSV</span></button>
         </div>
       </div>
 
@@ -385,15 +396,15 @@
       </h3>
       <div class="batch-review-bar">
         <div class="row" style="gap:8px;">
-          <button type="button" class="btn-gray btn-sm" onclick="toggleSelectAllReview(true)">全選</button>
-          <button type="button" class="btn-gray btn-sm" onclick="toggleSelectAllReview(false)">取消全選</button>
+          <button type="button" class="btn-gray btn-sm" onclick="toggleSelectAllReview(true)">全選<span class="btn-vn">Chọn tất cả</span></button>
+          <button type="button" class="btn-gray btn-sm" onclick="toggleSelectAllReview(false)">取消全選<span class="btn-vn">Bỏ chọn tất cả</span></button>
           <span style="font-size:15px;color:#334155;">已勾選：<strong id="selectedReviewCount">0</strong> 筆</span>
           <span id="reviewDeleteHint" style="font-size:14px;color:#64748b;">（批次刪除僅限「未通過／已取消」）</span>
         </div>
         <div class="row" style="gap:8px;">
-          <button type="button" class="btn-success btn-sm" onclick="batchReviewLeaves('已通過')">批次通過</button>
-          <button type="button" class="btn-danger btn-sm" onclick="batchReviewLeaves('未通過')">批次不通過</button>
-          <button type="button" id="batchDeleteReviewBtn" class="btn-danger btn-sm" onclick="batchDeleteReviewLeaves()" disabled>🗑️ 批次刪除</button>
+          <button type="button" class="btn-success btn-sm" onclick="batchReviewLeaves('已通過')">批次通過<span class="btn-vn">Duyệt hàng loạt</span></button>
+          <button type="button" class="btn-danger btn-sm" onclick="batchReviewLeaves('未通過')">批次不通過<span class="btn-vn">Từ chối hàng loạt</span></button>
+          <button type="button" id="batchDeleteReviewBtn" class="btn-danger btn-sm" onclick="batchDeleteReviewLeaves()" disabled>🗑️ 批次刪除<span class="btn-vn">Xóa hàng loạt</span></button>
         </div>
       </div>
       <div class="table-wrap">
@@ -450,10 +461,10 @@
         <input type="text" id="newName" placeholder="姓名">
         <input type="text" id="newGroup" placeholder="組別 (如 A、B、C、D)">
         <select id="newRole">
-          <option value="user">一般員工</option>
-          <option value="admin">管理者</option>
+          <option value="user">一般員工 / Nhân viên</option>
+          <option value="admin">管理者 / Quản trị viên</option>
         </select>
-        <button onclick="addUser()">新增人員</button>
+        <button onclick="addUser()">新增人員<span class="btn-vn">Thêm nhân viên</span></button>
       </div>
 
       <h3>
@@ -488,15 +499,15 @@
       <div class="info-note" id="changeRuleNote"></div>
       <div class="batch-review-bar">
         <div class="row" style="gap:8px;">
-          <button type="button" class="btn-gray btn-sm" onclick="selectAllDeletableMyRecords()">全選可刪除</button>
-          <button type="button" class="btn-gray btn-sm" onclick="clearMyDeleteSelection()">取消選取</button>
+          <button type="button" class="btn-gray btn-sm" onclick="selectAllDeletableMyRecords()">全選可刪除<span class="btn-vn">Chọn mục có thể xóa</span></button>
+          <button type="button" class="btn-gray btn-sm" onclick="clearMyDeleteSelection()">取消選取<span class="btn-vn">Bỏ chọn</span></button>
           <span style="font-size:15px;color:#334155;">
             已選取刪除：<strong id="selectedMyDeleteCount">0</strong> 筆
             <span id="selectedMyDeleteDates" style="color:#dc2626;font-weight:600;"></span>
           </span>
         </div>
         <div class="row" style="gap:8px;">
-          <button type="button" id="batchDeleteMyBtn" class="btn-danger btn-sm" onclick="batchDeleteMyRecords()" disabled>🗑️ 批次刪除（Del）</button>
+          <button type="button" id="batchDeleteMyBtn" class="btn-danger btn-sm" onclick="batchDeleteMyRecords()" disabled>🗑️ 批次刪除（Del）<span class="btn-vn">Xóa hàng loạt</span></button>
         </div>
       </div>
       <div class="table-wrap">
@@ -531,17 +542,17 @@
     <div id="modalTypeWrap" class="hidden" style="margin-bottom:14px;">
       <label style="display:block;font-size:15px;margin-bottom:4px;">假別</label>
       <select id="modalTypeSelect" style="width:100%;">
-        <option value="V">V（正常排休）</option>
-        <option value="特">特（特休）</option>
-        <option value="事">事（事假）</option>
-        <option value="病">病（病假）</option>
-        <option value="月">月（生理假）</option>
-        <option value="臨">臨（其他）</option>
+        <option value="V">V（正常排休） / Nghỉ định kỳ</option>
+        <option value="特">特（特休） / Phép năm</option>
+        <option value="事">事（事假） / Nghỉ việc riêng</option>
+        <option value="病">病（病假） / Nghỉ ốm</option>
+        <option value="月">月（生理假） / Nghỉ sinh lý</option>
+        <option value="臨">臨（其他） / Khác</option>
       </select>
     </div>
     <div class="row" style="justify-content:flex-end;">
-      <button type="button" class="btn-gray btn-sm" onclick="closeDateModal()">取消</button>
-      <button type="button" id="modalSubmitBtn" class="btn-success btn-sm" onclick="confirmDateModal()">確認送出</button>
+      <button type="button" class="btn-gray btn-sm" onclick="closeDateModal()">取消<span class="btn-vn">Hủy</span></button>
+      <button type="button" id="modalSubmitBtn" class="btn-success btn-sm" onclick="confirmDateModal()">確認送出<span class="btn-vn">Xác nhận gửi</span></button>
     </div>
   </div>
 </div>
@@ -556,13 +567,13 @@
     <div style="margin-bottom:12px;">
       <label style="display:block;font-size:15px;margin-bottom:4px;">設定假別（選空白即清除）</label>
       <select id="adminCellTypeSelect" style="width:100%;">
-        <option value="">（空白／清除該日假別）</option>
-        <option value="V">V（正常排休）</option>
-        <option value="特">特（特休）</option>
-        <option value="事">事（事假）</option>
-        <option value="病">病（病假）</option>
-        <option value="月">月（生理假）</option>
-        <option value="臨">臨（其他）</option>
+        <option value="">（空白／清除該日假別） / Trống (Xóa)</option>
+        <option value="V">V（正常排休） / Nghỉ định kỳ</option>
+        <option value="特">特（特休） / Phép năm</option>
+        <option value="事">事（事假） / Nghỉ việc riêng</option>
+        <option value="病">病（病假） / Nghỉ ốm</option>
+        <option value="月">月（生理假） / Nghỉ sinh lý</option>
+        <option value="臨">臨（其他） / Khác</option>
       </select>
     </div>
     <div id="adminSyncPendingWrap" class="hidden" style="margin-bottom:12px;">
@@ -576,10 +587,10 @@
       <input type="text" id="adminCellReason" placeholder="例如：主管代改、調班補登" style="width:100%;">
     </div>
     <div class="row" style="justify-content:space-between;">
-      <button type="button" class="btn-danger btn-sm" onclick="clearAdminCellDirect()">清除此格</button>
+      <button type="button" class="btn-danger btn-sm" onclick="clearAdminCellDirect()">清除此格<span class="btn-vn">Xóa ô này</span></button>
       <div class="row">
-        <button type="button" class="btn-gray btn-sm" onclick="closeAdminCellModal()">取消</button>
-        <button type="button" id="adminSaveBtn" class="btn-success btn-sm" onclick="saveAdminCellDirect()">儲存並同步</button>
+        <button type="button" class="btn-gray btn-sm" onclick="closeAdminCellModal()">取消<span class="btn-vn">Hủy</span></button>
+        <button type="button" id="adminSaveBtn" class="btn-success btn-sm" onclick="saveAdminCellDirect()">儲存並同步<span class="btn-vn">Lưu & đồng bộ</span></button>
       </div>
     </div>
   </div>
@@ -593,13 +604,34 @@
   const DELETABLE_REVIEW_STATUSES = new Set(['未通過', '已取消']);
 
   const LEAVE_LABELS = {
-    'V': 'V（正常排休）',
-    '特': '特（特休）',
-    '事': '事（事假）',
-    '病': '病（病假）',
-    '月': '月（生理假）',
-    '臨': '臨（其他）'
+    'V': 'V（正常排休） / Nghỉ định kỳ',
+    '特': '特（特休） / Phép năm',
+    '事': '事（事假） / Nghỉ việc riêng',
+    '病': '病（病假） / Nghỉ ốm',
+    '月': '月（生理假） / Nghỉ sinh lý',
+    '臨': '臨（其他） / Khác'
   };
+
+  const STATUS_LABELS = {
+    '已通過': '已通過 / Đã duyệt',
+    '已匯入排休表': '已匯入排休表 / Đã nhập bảng nghỉ',
+    '未通過': '未通過 / Không duyệt',
+    '已取消': '已取消 / Đã hủy',
+    '待審核': '待審核 / Chờ duyệt'
+  };
+
+  function biAlert(zh, vn) {
+    alert(`${zh}\n${vn}`);
+  }
+
+  function biConfirm(zh, vn) {
+    return confirm(`${zh}\n${vn}`);
+  }
+
+  function formatStatusText(status, isImportedV = false) {
+    if (isImportedV) return STATUS_LABELS['已匯入排休表'];
+    return STATUS_LABELS[status] || status;
+  }
 
   let currentUser = null;
   let dbData = { users: [], requests: [], groups: [] };
@@ -811,9 +843,9 @@
         <td>${escapeHtml(item.targetName)} (${escapeHtml(item.targetGroup)})</td>
         <td>${escapeHtml(formatShortDate(item.date))}</td>
         <td>${escapeHtml(item.fromType || '空白')} → ${escapeHtml(item.toType || '空白')}${item.reason ? `（${escapeHtml(item.reason)}）` : ''}</td>
-        <td><span class="badge ${item.synced ? 'badge-pass' : 'badge-wait'}">${item.synced ? '已同步 GAS' : '僅本機提示'}</span></td>
+        <td><span class="badge ${item.synced ? 'badge-pass' : 'badge-wait'}">${item.synced ? '已同步 GAS / Đã đồng bộ' : '僅本機提示 / Chỉ lưu máy'}</span></td>
       </tr>
-    `).join('') || '<tr><td colspan="6" style="color:#64748b;">尚無管理者改假紀錄</td></tr>';
+    `).join('') || '<tr><td colspan="6" style="color:#64748b;">尚無管理者改假紀錄 / Chưa có lịch sử</td></tr>';
   }
 
   function loadReviewAuditLogs() {
@@ -845,10 +877,10 @@
         <td>${escapeHtml(item.recordId)}</td>
         <td>${escapeHtml(item.targetName)} (${escapeHtml(item.targetGroup)})</td>
         <td>${escapeHtml(item.dateSummary)} / ${escapeHtml(item.typeSummary)}</td>
-        <td><span class="badge badge-cancel">${escapeHtml(item.previousStatus)}</span></td>
+        <td><span class="badge badge-cancel">${escapeHtml(formatStatusText(item.previousStatus))}</span></td>
         <td>${escapeHtml(item.reason || '-')}</td>
       </tr>
-    `).join('') || '<tr><td colspan="7" style="color:#64748b;">尚無審核批次刪除紀錄</td></tr>';
+    `).join('') || '<tr><td colspan="7" style="color:#64748b;">尚無審核批次刪除紀錄 / Chưa có lịch sử</td></tr>';
   }
 
   const today = new Date();
@@ -886,7 +918,7 @@
       return json;
     } catch (e) {
       if (showLoading) setLoading(false);
-      alert('連線失敗，請檢查 Apps Script 網址是否正確設定，或網路連線是否正常。');
+      biAlert('連線失敗，請檢查 Apps Script 網址或網路連線。', 'Kết nối thất bại, vui lòng kiểm tra đường dẫn Apps Script hoặc mạng.');
       return { ok: false };
     }
   }
@@ -894,7 +926,7 @@
   async function doLogin() {
     const username = document.getElementById('loginUser').value.trim();
     const password = document.getElementById('loginPass').value.trim();
-    if (!username || !password) return alert('請輸入帳號與密碼');
+    if (!username || !password) return biAlert('請輸入帳號與密碼', 'Vui lòng nhập tài khoản và mật khẩu');
 
     const res = await apiCall({ action: 'login', username, password });
     if (res.ok) {
@@ -902,7 +934,7 @@
       localStorage.setItem('leave_sys_user', JSON.stringify(currentUser));
       enterSystem();
     } else {
-      alert(res.msg || '登入失敗');
+      biAlert(res.msg || '登入失敗', 'Đăng nhập thất bại');
     }
   }
 
@@ -1085,7 +1117,10 @@
     if (!normDate) return;
     if (currentUser && currentUser.role !== 'admin' && !isNextMonthDate(normDate)) {
       const { nextSlashYm } = getCurrentAndNextYearMonth();
-      return alert(`員工端只能在當月勾選下個月（${nextSlashYm}）的正常排休！`);
+      return biAlert(
+        `員工端只能在當月勾選下個月（${nextSlashYm}）的正常排休！`,
+        `Nhân viên chỉ được chọn nghỉ định kỳ (V) cho tháng sau (${nextSlashYm})!`
+      );
     }
     if (selectedBatchDates.has(normDate)) {
       selectedBatchDates.delete(normDate);
@@ -1106,19 +1141,22 @@
     const sorted = Array.from(selectedBatchDates).map(normalizeBatchDate).filter(Boolean).sort();
     summaryEl.textContent = sorted.length > 0
       ? `共 ${sorted.length} 天：${sorted.map(formatShortDate).join('、')}`
-      : '尚未選取';
+      : '尚未選取 / Chưa chọn';
   }
 
   async function submitBatchV() {
     const { nextSlashYm } = getCurrentAndNextYearMonth();
     const dates = Array.from(selectedBatchDates).map(normalizeBatchDate).filter(Boolean).sort();
-    if (dates.length === 0) return alert('請先點選至少一個日期');
+    if (dates.length === 0) return biAlert('請先點選至少一個日期', 'Vui lòng chọn ít nhất một ngày');
 
     const nonNextMonthDates = (currentUser && currentUser.role !== 'admin')
       ? dates.filter(d => !isNextMonthDate(d))
       : [];
     if (nonNextMonthDates.length > 0) {
-      return alert(`員工端僅能勾選下個月（${nextSlashYm}）的正常排休，請移除非下個月日期：${nonNextMonthDates.map(formatShortDate).join('、')}`);
+      return biAlert(
+        `員工端僅能勾選下個月（${nextSlashYm}）的正常排休，請移除：${nonNextMonthDates.map(formatShortDate).join('、')}`,
+        `Chỉ được chọn ngày nghỉ tháng sau (${nextSlashYm}), vui lòng bỏ chọn các ngày khác.`
+      );
     }
 
     const validDates = [];
@@ -1135,15 +1173,19 @@
     });
 
     if (validDates.length === 0) {
-      return alert(`所選日期皆已有假別紀錄，同一天只能有一種假別：\n${conflictMsgs.join('、')}`);
+      return biAlert(
+        `所選日期皆已有假別紀錄，同一天只能有一種假別：\n${conflictMsgs.join('、')}`,
+        `Các ngày đã chọn đều đã có phép, mỗi ngày chỉ được một loại phép.`
+      );
     }
 
     const shortValid = validDates.map(formatShortDate).join('、');
-    const confirmMsg = conflictMsgs.length > 0
-      ? `以下日期已有假別，將自動跳過：\n${conflictMsgs.join('、')}\n\n確定要將其餘 ${validDates.length} 天批次匯入「V（正常排休）」嗎？\n${shortValid}`
+    const confirmZh = conflictMsgs.length > 0
+      ? `以下日期已有假別將自動跳過：${conflictMsgs.join('、')}\n確定要將其餘 ${validDates.length} 天批次匯入「V（正常排休）」嗎？\n${shortValid}`
       : `確定要將以下 ${validDates.length} 個日期批次匯入排休表「V（正常排休）」嗎？\n${shortValid}`;
+    const confirmVn = `Xác nhận nhập hàng loạt ${validDates.length} ngày nghỉ định kỳ (V)?\n${shortValid}`;
 
-    if (!confirm(confirmMsg)) return;
+    if (!biConfirm(confirmZh, confirmVn)) return;
 
     setLoading(true);
     let successCount = 0;
@@ -1184,14 +1226,16 @@
     renderBatchCalendar();
     renderSchedule();
 
-    let resultMsg = `已將 ${successCount} 天「V（正常排休）」直接匯入排休表！`;
+    let resultZh = `已將 ${successCount} 天「V（正常排休）」直接匯入排休表！`;
+    let resultVn = `Đã nhập trực tiếp ${successCount} ngày nghỉ định kỳ (V)!`;
     if (conflictMsgs.length > 0) {
-      resultMsg += `\n已跳過同日已有假別的日期：${conflictMsgs.join('、')}`;
+      resultZh += `\n已跳過同日已有假別：${conflictMsgs.join('、')}`;
     }
     if (failCount > 0) {
-      resultMsg += `\n失敗 ${failCount} 筆。`;
+      resultZh += `\n失敗 ${failCount} 筆。`;
+      resultVn += ` (Lỗi ${failCount} mục)`;
     }
-    alert(resultMsg);
+    biAlert(resultZh, resultVn);
     await refreshData();
   }
 
@@ -1265,7 +1309,7 @@
     let html = '';
     const groups = Object.keys(grouped).sort();
     if (groups.length === 0) {
-      html = '<p style="color:#64748b;">目前沒有可顯示的組別人員資料。</p>';
+      html = '<p style="color:#64748b;">目前沒有可顯示的組別人員資料。 / Chưa có dữ liệu nhóm.</p>';
     }
 
     groups.forEach(grp => {
@@ -1383,10 +1427,16 @@
     });
 
     if (synced) {
-      alert(res.msg || `已更新 ${name} 於 ${formatShortDate(date)} 的假表為「${newType || '空白'}」！`);
+      biAlert(
+        res.msg || `已更新 ${name} 於 ${formatShortDate(date)} 的假表為「${newType || '空白'}」！`,
+        `Đã cập nhật lịch nghỉ của ${name} ngày ${formatShortDate(date)}!`
+      );
       await refreshData();
     } else {
-      alert(res?.msg || '後端尚未支援 adminEditSchedule 或寫入失敗，請確認 Google Apps Script 是否已更新並重新部署。');
+      biAlert(
+        res?.msg || '後端尚未支援 adminEditSchedule 或寫入失敗。',
+        'Backend chưa hỗ trợ adminEditSchedule hoặc ghi dữ liệu thất bại.'
+      );
     }
   }
 
@@ -1396,12 +1446,12 @@
   }
 
   function exportScheduleCsv() {
-    if (!currentUser || currentUser.role !== 'admin') return alert('僅系統管理者可使用匯出 CSV 功能');
+    if (!currentUser || currentUser.role !== 'admin') return biAlert('僅系統管理者可使用匯出 CSV 功能', 'Chỉ quản trị viên mới có thể xuất CSV');
     const data = buildScheduleMatrixData();
-    if (!data) return alert('請先選擇排假月份');
+    if (!data) return biAlert('請先選擇排假月份', 'Vui lòng chọn tháng nghỉ');
     const { ym, year, month, daysInMonth, weekNames, leaveMap, grouped, groupLabels } = data;
     const groups = Object.keys(grouped).sort();
-    if (groups.length === 0) return alert('目前沒有可匯出的排假表資料');
+    if (groups.length === 0) return biAlert('目前沒有可匯出的排假表資料', 'Không có dữ liệu để xuất');
 
     const header = ['組別', '姓名'];
     for (let d = 1; d <= daysInMonth; d++) {
@@ -1437,10 +1487,10 @@
   async function submitLeave() {
     const date = normalizeDateStr(document.getElementById('reqDate').value);
     const type = document.getElementById('reqType').value;
-    if (!date) return alert('請選擇請假日期');
+    if (!date) return biAlert('請選擇請假日期', 'Vui lòng chọn ngày nghỉ');
 
     const existing = findExistingLeaveOnDate(currentUser.username, date);
-    if (existing) return alert(`${formatShortDate(date)} 已有「${formatLeaveText(existing.type)}」紀錄，同一天只能有一種假別！`);
+    if (existing) return biAlert(`${formatShortDate(date)} 已有紀錄，同一天只能有一種假別！`, `Ngày ${formatShortDate(date)} đã có phép, mỗi ngày chỉ chọn một loại.`);
 
     let startTime = '';
     let endTime = '';
@@ -1449,10 +1499,10 @@
       startTime = document.getElementById('reqStartTime').value;
       endTime = document.getElementById('reqEndTime').value;
       if (!startTime || !endTime) {
-        return alert('請填寫「臨（其他）」的開始時間與結束時間！');
+        return biAlert('請填寫「臨（其他）」的開始時間與結束時間！', 'Vui lòng nhập giờ bắt đầu và kết thúc!');
       }
       if (toMinutes(endTime) <= toMinutes(startTime)) {
-        return alert('「臨（其他）」的結束時間必須晚於開始時間！');
+        return biAlert('「臨（其他）」的結束時間必須晚於開始時間！', 'Giờ kết thúc phải sau giờ bắt đầu!');
       }
       timeRange = `${startTime}-${endTime}`;
     }
@@ -1469,7 +1519,7 @@
       timeRange,
       status: '待審核'
     });
-    alert(res.msg);
+    biAlert(res.msg || (res.ok ? '申請已送出' : '送出失敗'), res.ok ? 'Đã gửi đơn xin nghỉ!' : 'Gửi đơn thất bại!');
     if (res.ok) {
       if (type === '臨') {
         document.getElementById('reqStartTime').value = '';
@@ -1482,7 +1532,7 @@
   function openAdjustVModal(id, currentDate) {
     const cleanDate = normalizeDateStr(currentDate);
     const rel = getMonthRelationToCurrent(cleanDate);
-    if (rel === 'past') return alert('已過月份的排休紀錄已鎖定，無法修改');
+    if (rel === 'past') return biAlert('已過月份的排休紀錄已鎖定，無法修改', 'Lịch nghỉ tháng cũ đã khóa, không thể sửa');
 
     const isFutureDirect = rel === 'future';
     modalState = { mode: isFutureDirect ? 'direct_v_date' : 'adjust_v', targetId: id, currentDate: cleanDate };
@@ -1491,7 +1541,9 @@
     document.getElementById('dateModalDesc').textContent = `原正常排休日期：${formatShortDate(cleanDate)}，不可更換到同一天：`;
     document.getElementById('modalDateInput').value = cleanDate;
     document.getElementById('modalTypeWrap').classList.add('hidden');
-    document.getElementById('modalSubmitBtn').textContent = isFutureDirect ? '直接更新' : '送出審核';
+    document.getElementById('modalSubmitBtn').innerHTML = isFutureDirect
+      ? '直接更新<span class="btn-vn">Cập nhật</span>'
+      : '送出審核<span class="btn-vn">Gửi duyệt</span>';
     document.getElementById('dateModal').classList.remove('hidden');
   }
 
@@ -1503,7 +1555,7 @@
     document.getElementById('modalDateInput').value = normalizeDateStr(currentDate);
     document.getElementById('modalTypeSelect').value = currentType || '特';
     document.getElementById('modalTypeWrap').classList.remove('hidden');
-    document.getElementById('modalSubmitBtn').textContent = '送出審核';
+    document.getElementById('modalSubmitBtn').innerHTML = '送出審核<span class="btn-vn">Gửi duyệt</span>';
     document.getElementById('dateModal').classList.remove('hidden');
   }
 
@@ -1515,14 +1567,14 @@
   async function confirmDateModal() {
     if (!modalState) return;
     const newDate = normalizeDateStr(document.getElementById('modalDateInput').value);
-    if (!newDate || !/^\d{4}-\d{2}-\d{2}$/.test(newDate)) return alert('請輸入有效日期');
-    if (newDate === modalState.currentDate) return alert(`⚠️ 警告：原日期 ${formatShortDate(modalState.currentDate)} 不可更換到同一天，禁止更換！`);
+    if (!newDate || !/^\d{4}-\d{2}-\d{2}$/.test(newDate)) return biAlert('請輸入有效日期', 'Vui lòng nhập ngày hợp lệ');
+    if (newDate === modalState.currentDate) return biAlert(`原日期 ${formatShortDate(modalState.currentDate)} 不可更換到同一天！`, 'Không thể đổi sang cùng một ngày!');
 
     if (modalState.mode === 'direct_v_date' && getMonthRelationToCurrent(newDate) !== 'future') {
-      return alert('尚未到月份的排休只能調整至尚未到月份的日期');
+      return biAlert('尚未到月份的排休只能調整至尚未到月份的日期', 'Chỉ có thể đổi sang ngày của tháng sau');
     }
     const existing = findExistingLeaveOnDate(currentUser.username, newDate, modalState.targetId);
-    if (existing) return alert(`⚠️ 警告：${formatShortDate(newDate)} 已有「${formatLeaveText(existing.type)}」紀錄，同一天只能有一種假別，禁止更換！`);
+    if (existing) return biAlert(`${formatShortDate(newDate)} 已有假別紀錄，禁止更換！`, 'Ngày này đã có phép, không thể đổi!');
 
     const targetId = modalState.targetId;
     const mode = modalState.mode;
@@ -1532,25 +1584,28 @@
       ? { action: 'updateLeaveDate', id: targetId, username: currentUser.username, newDate }
       : { action: 'requestLeaveChange', changeType: mode, targetId, username: currentUser.username, newDate, newType: mode === 'adjust_v' ? 'V' : document.getElementById('modalTypeSelect').value };
     const res = await apiCall(payload);
-    alert(res.msg || (res.ok ? '已更新' : '更新失敗'));
+    biAlert(res.msg || (res.ok ? '已更新' : '更新失敗'), res.ok ? 'Đã cập nhật!' : 'Cập nhật thất bại!');
     if (res.ok) await refreshData();
   }
 
   async function requestCancelLeave(id, dateStr, type) {
-    if (!confirm(`確定要申請取消 ${formatShortDate(dateStr)} 的「${formatLeaveText(type)}」嗎？\n送出後會保留紀錄並由管理者審核。`)) return;
+    if (!biConfirm(
+      `確定要申請取消 ${formatShortDate(dateStr)} 的「${formatLeaveText(type)}」嗎？`,
+      `Xác nhận xin hủy phép ngày ${formatShortDate(dateStr)}?`
+    )) return;
     const res = await apiCall({ action: 'requestLeaveChange', changeType: 'cancel_leave', targetId: id, username: currentUser.username });
-    alert(res.msg || (res.ok ? '取消申請已送出' : '送出失敗'));
+    biAlert(res.msg || (res.ok ? '取消申請已送出' : '送出失敗'), res.ok ? 'Đã gửi yêu cầu hủy!' : 'Gửi thất bại!');
     if (res.ok) await refreshData();
   }
 
   async function deleteMyV(id, dateStr) {
     const cleanDate = normalizeDateStr(dateStr);
     const rel = getMonthRelationToCurrent(cleanDate);
-    if (rel === 'current') return alert('⚠️ 警告：當月份的排休（V）不可刪除，請按「修改」送出由管理者審核！');
-    if (rel === 'past') return alert('已過月份的排休已鎖定，無法刪除');
-    if (!confirm(`確定要刪除尚未到月份的排休 ${formatShortDate(cleanDate)}（V）嗎？此操作不需審核。`)) return;
+    if (rel === 'current') return biAlert('當月份的排休（V）不可刪除，請按「修改」送出審核！', 'Không thể xóa nghỉ V tháng này, vui lòng nhấn Sửa!');
+    if (rel === 'past') return biAlert('已過月份的排休已鎖定，無法刪除', 'Lịch nghỉ tháng cũ đã khóa');
+    if (!biConfirm(`確定要刪除尚未到月份的排休 ${formatShortDate(cleanDate)}（V）嗎？`, `Xác nhận xóa ngày nghỉ V (${formatShortDate(cleanDate)})?`)) return;
     const res = await apiCall({ action: 'deleteLeave', id, username: currentUser.username });
-    alert(res.msg || (res.ok ? '已刪除' : '刪除失敗'));
+    biAlert(res.msg || (res.ok ? '已刪除' : '刪除失敗'), res.ok ? 'Đã xóa!' : 'Xóa thất bại!');
     if (res.ok) {
       selectedMyDeleteIds.delete(String(id));
       await refreshData();
@@ -1637,7 +1692,10 @@
       .map(id => formatShortDate(deletableMap.get(id)?.date))
       .join('、');
 
-    if (!confirm(`確定要一次刪除以下 ${ids.length} 筆尚未到月份的排休（V）嗎？\n日期：${datesText}`)) return;
+    if (!biConfirm(
+      `確定要一次刪除以下 ${ids.length} 筆尚未到月份的排休（V）嗎？\n日期：${datesText}`,
+      `Xác nhận xóa hàng loạt ${ids.length} ngày nghỉ V (${datesText})?`
+    )) return;
 
     const res = await apiCall({
       action: 'batchDeleteLeave',
@@ -1648,7 +1706,7 @@
 
     if (res && res.ok) {
       ids.forEach(id => selectedMyDeleteIds.delete(String(id)));
-      alert(res.msg || `已一次刪除 ${res.deletedCount ?? ids.length} 筆排休紀錄（${datesText}）！`);
+      biAlert(`已一次刪除 ${res.deletedCount ?? ids.length} 筆排休紀錄（${datesText}）！`, `Đã xóa hàng loạt ${res.deletedCount ?? ids.length} mục!`);
       await refreshData();
       return;
     }
@@ -1667,16 +1725,15 @@
         }
       }
       setLoading(false);
-      alert(
-        failCount === 0
-          ? `已一次刪除 ${successCount} 筆排休紀錄（${datesText}）！`
-          : `批次刪除完成：成功 ${successCount} 筆、失敗 ${failCount} 筆。`
+      biAlert(
+        failCount === 0 ? `已一次刪除 ${successCount} 筆排休紀錄！` : `批次刪除完成：成功 ${successCount} 筆、失敗 ${failCount} 筆。`,
+        `Hoàn tất xóa: thành công ${successCount}, lỗi ${failCount}.`
       );
       await refreshData();
       return;
     }
 
-    alert(res?.msg || '批次刪除失敗');
+    biAlert(res?.msg || '批次刪除失敗', 'Xóa hàng loạt thất bại');
   }
 
   document.addEventListener('keydown', function (e) {
@@ -1705,7 +1762,7 @@
     const area = document.getElementById('alertArea');
     if (myReqs.length > 0) {
       const msgs = myReqs.map(r => `<b>${escapeHtml(formatShortDate(r.date))} (${escapeHtml(formatLeaveText(r.type))})</b>`).join('、');
-      area.innerHTML = `<div class="alert alert-danger">⚠️ <b>退回提示：</b>您有以下申請未通過審核：${msgs}，請重新規劃或聯繫管理者。<span class="vn-sub">Cảnh báo từ chối: Đơn của bạn chưa được duyệt, vui lòng sắp xếp lại hoặc liên hệ quản trị viên.</span></div>`;
+      area.innerHTML = `<div class="alert alert-danger">⚠️ <b>退回提示：</b>您有以下申請未通過審核：${msgs}，請重新規劃或聯繫管理者。<span class="vn-sub">Cảnh báo từ chối: Đơn của bạn chưa được duyệt (Không duyệt), vui lòng sắp xếp lại hoặc liên hệ quản trị viên.</span></div>`;
     } else {
       area.innerHTML = '';
     }
@@ -1724,8 +1781,9 @@
       const createdTime24 = formatDateTime24(r.createdAt) || '-';
       const pendingChange = hasPendingChangeForTarget(r.id);
       const badgeCls = r.status === '已通過' ? 'badge-pass' : r.status === '未通過' ? 'badge-reject' : r.status === '已取消' ? 'badge-cancel' : 'badge-wait';
-      let statusText = (r.type === 'V' && !r.changeType && r.status === '已通過') ? '已匯入排休表' : r.status;
-      if (pendingChange) statusText += '（審核中）';
+      const isImportedV = (r.type === 'V' && !r.changeType && r.status === '已通過');
+      let statusText = formatStatusText(r.status, isImportedV);
+      if (pendingChange) statusText += '（審核中 / Đang duyệt）';
 
       let displayType = formatLeaveText(r.type);
       const rangeText = formatTimeRange(r);
@@ -1738,13 +1796,13 @@
       let isDeletableV = false;
       if (!r.changeType && r.type === 'V' && r.status === '已通過') {
         const rel = getMonthRelationToCurrent(cleanDate);
-        if (rel === 'past') actionHtml = `<span style="color:#64748b;font-size:14px;">已過月份鎖定</span>`;
+        if (rel === 'past') actionHtml = `<span style="color:#64748b;font-size:14px;">已過月份鎖定 / Đã khóa</span>`;
         else if (rel === 'future') {
           isDeletableV = true;
-          actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="event.stopPropagation(); openAdjustVModal('${r.id}', '${cleanDate}')">修改</button> <button type="button" class="btn-danger btn-sm" onclick="event.stopPropagation(); deleteMyV('${r.id}', '${cleanDate}')">刪除</button>`;
-        } else actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="event.stopPropagation(); openAdjustVModal('${r.id}', '${cleanDate}')">修改</button>`;
+          actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="event.stopPropagation(); openAdjustVModal('${r.id}', '${cleanDate}')">修改<span class="btn-vn">Sửa</span></button> <button type="button" class="btn-danger btn-sm" onclick="event.stopPropagation(); deleteMyV('${r.id}', '${cleanDate}')">刪除<span class="btn-vn">Xóa</span></button>`;
+        } else actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="event.stopPropagation(); openAdjustVModal('${r.id}', '${cleanDate}')">修改<span class="btn-vn">Sửa</span></button>`;
       } else if (!r.changeType && r.type !== 'V' && r.status === '已通過' && !pendingChange) {
-        actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="event.stopPropagation(); openModifyLeaveModal('${r.id}', '${cleanDate}', '${r.type}')">修改</button> <button type="button" class="btn-danger btn-sm" onclick="event.stopPropagation(); requestCancelLeave('${r.id}', '${cleanDate}', '${r.type}')">取消</button>`;
+        actionHtml = `<button type="button" class="btn-warning btn-sm" onclick="event.stopPropagation(); openModifyLeaveModal('${r.id}', '${cleanDate}', '${r.type}')">修改<span class="btn-vn">Sửa</span></button> <button type="button" class="btn-danger btn-sm" onclick="event.stopPropagation(); requestCancelLeave('${r.id}', '${cleanDate}', '${r.type}')">取消<span class="btn-vn">Hủy</span></button>`;
       }
 
       const rowCls = isDeletableV ? 'my-deletable-row' : '';
@@ -1758,7 +1816,7 @@
         <td><span class="badge ${badgeCls}">${escapeHtml(statusText)}</span></td>
         <td>${actionHtml}</td>
       </tr>`;
-    }).join('') || '<tr><td colspan="5" style="color:#64748b;">尚無申請紀錄</td></tr>';
+    }).join('') || '<tr><td colspan="5" style="color:#64748b;">尚無申請紀錄 / Chưa có đơn</td></tr>';
 
     syncMyDeleteRowStyles();
     updateMyDeleteSelectionUI();
@@ -1805,8 +1863,9 @@
 
   async function batchReviewLeaves(status) {
     const ids = Array.from(selectedReviewIds);
-    if (ids.length === 0) return alert('請先勾選至少一筆申請！');
-    if (!confirm(`確定要將勾選的 ${ids.length} 筆申請批次標記為「${status}」嗎？`)) return;
+    if (ids.length === 0) return biAlert('請先勾選至少一筆申請！', 'Vui lòng chọn ít nhất một đơn!');
+    const statusLabel = formatStatusText(status);
+    if (!biConfirm(`確定要將勾選的 ${ids.length} 筆申請批次標記為「${statusLabel}」嗎？`, `Xác nhận xử lý hàng loạt ${ids.length} đơn?`)) return;
 
     setLoading(true);
     let successCount = 0, failCount = 0;
@@ -1816,7 +1875,10 @@
     }
     setLoading(false);
     selectedReviewIds.clear();
-    alert(failCount === 0 ? `已完成 ${successCount} 筆申請的「${status}」批次回覆！` : `批次審核完成：成功 ${successCount} 筆、失敗 ${failCount} 筆。`);
+    biAlert(
+      failCount === 0 ? `已完成 ${successCount} 筆申請的「${statusLabel}」批次回覆！` : `批次審核完成：成功 ${successCount} 筆、失敗 ${failCount} 筆。`,
+      `Hoàn tất duyệt hàng loạt: thành công ${successCount}, lỗi ${failCount}.`
+    );
     await refreshData();
   }
 
@@ -1829,14 +1891,14 @@
     const blockedCount = selectedRows.length - deletableRows.length;
 
     if (deletableRows.length === 0) {
-      return alert('僅能批次刪除狀態為「未通過」或「已取消」的紀錄！');
+      return biAlert('僅能批次刪除狀態為「未通過」或「已取消」的紀錄！', 'Chỉ có thể xóa đơn Không duyệt / Đã hủy!');
     }
 
     const reason = (prompt(
-      `即將刪除 ${deletableRows.length} 筆「未通過／已取消」紀錄${blockedCount > 0 ? `（略過 ${blockedCount} 筆）` : ''}。\n請輸入刪除原因（將寫入操作紀錄）：`,
+      `即將刪除 ${deletableRows.length} 筆「未通過／已取消」紀錄${blockedCount > 0 ? `（略過 ${blockedCount} 筆）` : ''}。\n請輸入刪除原因（Nhập lý do xóa）：`,
       '管理者批次清理已退回／已取消紀錄'
     ) ?? '').trim();
-    if (reason === '' && !confirm('未填寫原因，仍要繼續批次刪除嗎？')) return;
+    if (reason === '' && !biConfirm('未填寫原因，仍要繼續批次刪除嗎？', 'Chưa nhập lý do, vẫn tiếp tục xóa?')) return;
 
     const ids = deletableRows.map(r => String(r.id));
     const now24 = getNow24String();
@@ -1872,7 +1934,7 @@
     if (batchRes && batchRes.ok) {
       appendReviewAuditLogs(auditEntries);
       ids.forEach(id => selectedReviewIds.delete(String(id)));
-      alert(`已批次刪除 ${batchRes.deletedCount ?? ids.length} 筆紀錄${blockedCount > 0 ? `（略過 ${blockedCount} 筆）` : ''}，並留存操作紀錄。`);
+      biAlert(`已批次刪除 ${batchRes.deletedCount ?? ids.length} 筆紀錄並留存操作紀錄。`, `Đã xóa hàng loạt ${batchRes.deletedCount ?? ids.length} mục.`);
       await refreshData();
       return;
     }
@@ -1894,10 +1956,9 @@
     }
     setLoading(false);
     if (deletedEntries.length > 0) appendReviewAuditLogs(deletedEntries);
-    alert(
-      failCount === 0
-        ? `已批次刪除 ${successCount} 筆紀錄${blockedCount > 0 ? `（略過 ${blockedCount} 筆）` : ''}，並留存操作紀錄。`
-        : `批次刪除完成：成功 ${successCount} 筆、失敗 ${failCount} 筆（若 GAS 尚未支援 deleteLeave，請先檢查後端）。`
+    biAlert(
+      failCount === 0 ? `已批次刪除 ${successCount} 筆紀錄並留存操作紀錄。` : `批次刪除完成：成功 ${successCount} 筆、失敗 ${failCount} 筆。`,
+      `Hoàn tất xóa: thành công ${successCount}, lỗi ${failCount}.`
     );
     await refreshData();
   }
@@ -1929,14 +1990,14 @@
         <td>${escapeHtml(r.group)}</td>
         <td>${escapeHtml(dateSummary)}</td>
         <td>${escapeHtml(typeSummary)}</td>
-        <td><span class="badge ${badgeCls}">${escapeHtml(r.status)}</span></td>
+        <td><span class="badge ${badgeCls}">${escapeHtml(formatStatusText(r.status))}</span></td>
         <td>${escapeHtml(replyTime24)}</td>
         <td>
-          <button class="btn-success btn-sm" onclick="reviewLeave('${r.id}', '已通過')">通過</button>
-          <button class="btn-danger btn-sm" onclick="reviewLeave('${r.id}', '未通過')">不通過</button>
+          <button class="btn-success btn-sm" onclick="reviewLeave('${r.id}', '已通過')">通過<span class="btn-vn">Duyệt</span></button>
+          <button class="btn-danger btn-sm" onclick="reviewLeave('${r.id}', '未通過')">不通過<span class="btn-vn">Từ chối</span></button>
         </td>
       </tr>`;
-    }).join('') || '<tr><td colspan="9" style="color:#64748b;">目前沒有需要審核的申請</td></tr>';
+    }).join('') || '<tr><td colspan="9" style="color:#64748b;">目前沒有需要審核的申請 / Không có đơn cần duyệt</td></tr>';
 
     updateReviewSelectionUI();
   }
@@ -1944,19 +2005,19 @@
   async function reviewLeave(id, status) {
     const res = await apiCall({ action: 'reviewLeave', id, status, recordReviewedAt: true });
     if (res.ok) { selectedReviewIds.delete(String(id)); await refreshData(); }
-    else alert(res.msg);
+    else biAlert(res.msg || '審核失敗', 'Duyệt thất bại');
   }
 
   function renderUsersTable() {
     document.getElementById('usersTbody').innerHTML = dbData.users.map(u => `<tr>
       <td>${escapeHtml(u.username)}</td>
       <td>${escapeHtml(u.name)}</td>
-      <td>${u.role === 'admin' ? '管理者' : '員工'}</td>
+      <td>${u.role === 'admin' ? '管理者 / Quản trị viên' : '員工 / Nhân viên'}</td>
       <td>
         <input type="text" id="grp_${escapeHtml(u.username)}" value="${escapeHtml(u.group)}" style="width:90px;padding:4px;">
-        <button class="btn-sm" onclick="moveGroup('${escapeHtml(u.username)}')">儲存組別</button>
+        <button class="btn-sm" onclick="moveGroup('${escapeHtml(u.username)}')">儲存組別<span class="btn-vn">Lưu nhóm</span></button>
       </td>
-      <td>${u.username === currentUser.username ? '<span style="color:#64748b;">(自己)</span>' : `<button class="btn-danger btn-sm" onclick="deleteUser('${escapeHtml(u.username)}')">刪除</button>`}</td>
+      <td>${u.username === currentUser.username ? '<span style="color:#64748b;">(自己 / Chính mình)</span>' : `<button class="btn-danger btn-sm" onclick="deleteUser('${escapeHtml(u.username)}')">刪除<span class="btn-vn">Xóa</span></button>`}</td>
     </tr>`).join('');
   }
 
@@ -1966,10 +2027,10 @@
     const newName = document.getElementById('newName').value.trim();
     const newGroup = document.getElementById('newGroup').value.trim();
     const newRole = document.getElementById('newRole').value;
-    if (!newUsername || !newPassword || !newName || !newGroup) return alert('請填寫完整人員資料！');
+    if (!newUsername || !newPassword || !newName || !newGroup) return biAlert('請填寫完整人員資料！', 'Vui lòng nhập đầy đủ thông tin nhân viên!');
 
     const res = await apiCall({ action: 'addUser', newUsername, newPassword, newName, newGroup, newRole });
-    alert(res.msg);
+    biAlert(res.msg || (res.ok ? '新增成功' : '新增失敗'), res.ok ? 'Thêm thành công!' : 'Thêm thất bại!');
     if (res.ok) {
       ['newUser', 'newPass', 'newName', 'newGroup'].forEach(id => document.getElementById(id).value = '');
       await refreshData();
@@ -1978,16 +2039,16 @@
 
   async function moveGroup(targetUsername) {
     const newGroup = document.getElementById(`grp_${targetUsername}`).value.trim();
-    if (!newGroup) return alert('組別不能為空');
+    if (!newGroup) return biAlert('組別不能為空', 'Nhóm không được để trống');
     const res = await apiCall({ action: 'updateUserGroup', targetUsername, newGroup });
-    alert(res.msg);
+    biAlert(res.msg || (res.ok ? '已更新組別' : '更新失敗'), res.ok ? 'Đã cập nhật nhóm!' : 'Cập nhật thất bại!');
     if (res.ok) await refreshData();
   }
 
   async function deleteUser(targetUsername) {
-    if (!confirm(`確定要刪除帳號 ${targetUsername} 嗎？`)) return;
+    if (!biConfirm(`確定要刪除帳號 ${targetUsername} 嗎？`, `Xác nhận xóa tài khoản ${targetUsername}?`)) return;
     const res = await apiCall({ action: 'deleteUser', targetUsername });
-    alert(res.msg);
+    biAlert(res.msg || (res.ok ? '已刪除' : '刪除失敗'), res.ok ? 'Đã xóa!' : 'Xóa thất bại!');
     if (res.ok) await refreshData();
   }
 </script>
