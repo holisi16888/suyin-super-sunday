@@ -17,6 +17,7 @@
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; font-size: 16px; }
+    body.has-fixed-hscroll { padding-bottom: 44px; }
     .container { max-width: 1100px; margin: 0 auto; }
     .card { background: var(--card); border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
     h1, h2, h3 { margin-top: 0; }
@@ -62,41 +63,43 @@
     th, td { border: 1px solid var(--border); padding: 6px 4px; text-align: center; white-space: nowrap; }
     th { background: #e2e8f0; position: sticky; top: 0; }
 
+    /* 固定在視窗底部的同步橫移拉桿 */
+    .fixed-hscroll-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 950;
+      background: rgba(255, 255, 255, 0.96);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.12);
+      padding: 4px 12px 6px;
+    }
+    .fixed-hscroll-label {
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 2px;
+      text-align: center;
+    }
+    .fixed-hscroll-track {
+      overflow-x: auto;
+      overflow-y: hidden;
+      height: 16px;
+      background: #f1f5f9;
+      border-radius: 6px;
+    }
+    .fixed-hscroll-spacer { height: 1px; }
+
     /* 管理者批次排假面板 */
     .admin-batch-panel {
-      border: 1px solid #bfdbfe;
-      background: #f8fafc;
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 14px;
+      border: 1px solid #bfdbfe; background: #f8fafc; border-radius: 10px; padding: 14px; margin-bottom: 14px;
     }
     .admin-emp-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-      gap: 6px;
-      max-height: 170px;
-      overflow-y: auto;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-      margin: 8px 0;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 6px;
+      max-height: 170px; overflow-y: auto; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin: 8px 0;
     }
-    .admin-emp-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 14px;
-      padding: 4px 6px;
-      border-radius: 6px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .admin-emp-item.checked {
-      background: #dbeafe;
-      font-weight: 600;
-      color: #1e3a8a;
-    }
+    .admin-emp-item { display: flex; align-items: center; gap: 6px; font-size: 14px; padding: 4px 6px; border-radius: 6px; cursor: pointer; user-select: none; }
+    .admin-emp-item.checked { background: #dbeafe; font-weight: 600; color: #1e3a8a; }
 
     tr.my-deletable-row { cursor: pointer; transition: background-color 0.12s ease, color 0.12s ease; }
     tr.my-deletable-row:hover { background-color: #fff5f5; }
@@ -332,12 +335,7 @@
           <table>
             <thead>
               <tr>
-                <th>時間</th>
-                <th>管理者</th>
-                <th>員工</th>
-                <th>日期</th>
-                <th>變更內容</th>
-                <th>同步狀態</th>
+                <th>時間</th><th>管理者</th><th>員工</th><th>日期</th><th>變更內容</th><th>同步狀態</th>
               </tr>
             </thead>
             <tbody id="adminAuditTbody"></tbody>
@@ -450,6 +448,22 @@
   </div>
 </div>
 
+<!-- 固定在視窗底部的橫移拉桿：請假審核 -->
+<div id="reviewFixedScrollDock" class="fixed-hscroll-dock hidden">
+  <div class="fixed-hscroll-label">請假審核左右橫移拉桿（固定於視窗底部）</div>
+  <div id="reviewFixedScrollTrack" class="fixed-hscroll-track">
+    <div id="reviewFixedScrollSpacer" class="fixed-hscroll-spacer"></div>
+  </div>
+</div>
+
+<!-- 固定在視窗底部的橫移拉桿：排假表（一次帶動全部組別） -->
+<div id="scheduleFixedScrollDock" class="fixed-hscroll-dock hidden">
+  <div class="fixed-hscroll-label">排假表左右橫移拉桿（固定於視窗底部，一次帶動全部組別）</div>
+  <div id="scheduleFixedScrollTrack" class="fixed-hscroll-track">
+    <div id="scheduleFixedScrollSpacer" class="fixed-hscroll-spacer"></div>
+  </div>
+</div>
+
 <!-- 員工簡化日期／假別變更輸入視窗 -->
 <div id="dateModal" class="modal-backdrop date-modal hidden">
   <div class="card" style="max-width:360px;width:100%;margin:0;">
@@ -557,6 +571,105 @@
   let adminBatchDates = new Set();
   let modalState = null;
   let adminCellState = null;
+
+  /* ==================== 固定底部橫移拉桿同步 ==================== */
+  let hscrollSyncing = false;
+  let lastScheduleScrollLeft = 0;
+
+  function syncFixedHorizontalScrollDocks() {
+    const mainView = document.getElementById('mainView');
+    const reviewSection = document.getElementById('reviewSection');
+    const scheduleSection = document.getElementById('scheduleSection');
+    const reviewDock = document.getElementById('reviewFixedScrollDock');
+    const scheduleDock = document.getElementById('scheduleFixedScrollDock');
+
+    if (!mainView || mainView.classList.contains('hidden')) {
+      reviewDock?.classList.add('hidden');
+      scheduleDock?.classList.add('hidden');
+      document.body.classList.remove('has-fixed-hscroll');
+      return;
+    }
+
+    // 1. 請假審核底部固定拉桿
+    const reviewVisible = reviewSection && !reviewSection.classList.contains('hidden');
+    const reviewWrap = reviewSection?.querySelector('.table-wrap');
+    const reviewTrack = document.getElementById('reviewFixedScrollTrack');
+    const reviewSpacer = document.getElementById('reviewFixedScrollSpacer');
+    let showReviewDock = false;
+    if (reviewVisible && reviewWrap && reviewTrack && reviewSpacer) {
+      const needScroll = reviewWrap.scrollWidth > reviewWrap.clientWidth + 2;
+      showReviewDock = needScroll;
+      reviewSpacer.style.width = reviewWrap.scrollWidth + 'px';
+      reviewTrack.scrollLeft = reviewWrap.scrollLeft;
+    }
+    reviewDock?.classList.toggle('hidden', !showReviewDock);
+
+    // 2. 排假表底部固定拉桿（一次帶動全部組別）
+    const scheduleVisible = scheduleSection && !scheduleSection.classList.contains('hidden');
+    const scheduleWraps = Array.from(document.querySelectorAll('#scheduleContainer .table-wrap'));
+    const scheduleTrack = document.getElementById('scheduleFixedScrollTrack');
+    const scheduleSpacer = document.getElementById('scheduleFixedScrollSpacer');
+    let showScheduleDock = false;
+    if (scheduleVisible && scheduleWraps.length > 0 && scheduleTrack && scheduleSpacer) {
+      const maxScrollW = Math.max(...scheduleWraps.map(w => w.scrollWidth));
+      const minClientW = Math.min(...scheduleWraps.map(w => w.clientWidth));
+      showScheduleDock = maxScrollW > minClientW + 2;
+      scheduleSpacer.style.width = maxScrollW + 'px';
+      scheduleWraps.forEach(w => { w.scrollLeft = lastScheduleScrollLeft; });
+      scheduleTrack.scrollLeft = lastScheduleScrollLeft;
+    }
+    scheduleDock?.classList.toggle('hidden', !showScheduleDock);
+
+    document.body.classList.toggle('has-fixed-hscroll', showReviewDock || showScheduleDock);
+  }
+
+  function initFixedHorizontalScrollListeners() {
+    const reviewTrack = document.getElementById('reviewFixedScrollTrack');
+    const scheduleTrack = document.getElementById('scheduleFixedScrollTrack');
+
+    reviewTrack?.addEventListener('scroll', () => {
+      if (hscrollSyncing) return;
+      const reviewWrap = document.getElementById('reviewSection')?.querySelector('.table-wrap');
+      if (!reviewWrap) return;
+      hscrollSyncing = true;
+      reviewWrap.scrollLeft = reviewTrack.scrollLeft;
+      hscrollSyncing = false;
+    });
+
+    document.getElementById('reviewSection')?.addEventListener('scroll', (e) => {
+      if (hscrollSyncing) return;
+      const wrap = e.target.closest?.('.table-wrap');
+      if (!wrap || !reviewTrack) return;
+      hscrollSyncing = true;
+      reviewTrack.scrollLeft = wrap.scrollLeft;
+      hscrollSyncing = false;
+    }, true);
+
+    scheduleTrack?.addEventListener('scroll', () => {
+      if (hscrollSyncing) return;
+      hscrollSyncing = true;
+      lastScheduleScrollLeft = scheduleTrack.scrollLeft;
+      document.querySelectorAll('#scheduleContainer .table-wrap').forEach(w => {
+        w.scrollLeft = lastScheduleScrollLeft;
+      });
+      hscrollSyncing = false;
+    });
+
+    document.getElementById('scheduleContainer')?.addEventListener('scroll', (e) => {
+      if (hscrollSyncing) return;
+      const wrap = e.target.closest?.('.table-wrap');
+      if (!wrap) return;
+      hscrollSyncing = true;
+      lastScheduleScrollLeft = wrap.scrollLeft;
+      document.querySelectorAll('#scheduleContainer .table-wrap').forEach(w => {
+        if (w !== wrap) w.scrollLeft = lastScheduleScrollLeft;
+      });
+      if (scheduleTrack) scheduleTrack.scrollLeft = lastScheduleScrollLeft;
+      hscrollSyncing = false;
+    }, true);
+
+    window.addEventListener('resize', syncFixedHorizontalScrollDocks);
+  }
 
   function escapeHtml(val) {
     return String(val ?? '')
@@ -771,6 +884,7 @@
   syncNextMonthBatchUI();
   renderBatchCalendar();
   renderReviewAuditLogs();
+  initFixedHorizontalScrollListeners();
 
   const savedUser = localStorage.getItem('leave_sys_user');
   if (savedUser) {
@@ -823,6 +937,7 @@
     document.getElementById('loginView').classList.remove('hidden');
     document.getElementById('mainView').classList.add('hidden');
     document.getElementById('alertArea').innerHTML = '';
+    syncFixedHorizontalScrollDocks();
   }
 
   async function enterSystem() {
@@ -862,6 +977,7 @@
 
     renderAuditLogs();
     renderReviewAuditLogs();
+    syncFixedHorizontalScrollDocks();
     await refreshData();
   }
 
@@ -896,6 +1012,7 @@
       renderMyRequests();
       checkRejectedAlerts();
     }
+    syncFixedHorizontalScrollDocks();
   }
 
   function onMonthPickerChange() {
@@ -905,6 +1022,7 @@
       adminBatchDates = new Set(Array.from(adminBatchDates).filter(d => d.startsWith(ym + '-')));
       renderAdminBatchCalendar();
     }
+    syncFixedHorizontalScrollDocks();
   }
 
   function switchTab(tab) {
@@ -915,6 +1033,7 @@
     document.getElementById('scheduleSection').classList.toggle('hidden', tab !== 'schedule');
     document.getElementById('reviewSection').classList.toggle('hidden', tab !== 'review');
     document.getElementById('usersSection').classList.toggle('hidden', tab !== 'users');
+    syncFixedHorizontalScrollDocks();
   }
 
   /* ==================== 管理者批次排假（新增／修改／刪除） ==================== */
@@ -1014,10 +1133,7 @@
     renderAdminBatchCalendar();
   }
 
-  function clearAdminBatchDates() {
-    adminBatchDates.clear();
-    renderAdminBatchCalendar();
-  }
+  function clearAdminBatchDates() { adminBatchDates.clear(); renderAdminBatchCalendar(); }
 
   function updateAdminBatchSummary() {
     const el = document.getElementById('adminBatchSummary');
@@ -1072,41 +1188,24 @@
 
         const res = await apiCall({
           action: 'adminEditSchedule',
-          adminUsername: currentUser.username,
-          adminName: currentUser.name,
-          username,
-          name: u.name,
-          group: grp,
-          date,
-          oldType,
-          newType: targetType,
-          reason,
-          syncPendingIds: pendingIds,
-          pendingStatusTarget
+          adminUsername: currentUser.username, adminName: currentUser.name,
+          username, name: u.name, group: grp, date,
+          oldType, newType: targetType, reason,
+          syncPendingIds: pendingIds, pendingStatusTarget
         }, false);
 
         const synced = Boolean(res && res.ok);
         if (synced) okCount++; else failCount++;
 
         appendAuditLog({
-          time: now24,
-          adminName: currentUser.name,
-          targetName: u.name,
-          targetGroup: grp,
-          date,
-          fromType: oldType,
-          toType: targetType,
-          reason,
-          synced
+          time: now24, adminName: currentUser.name, targetName: u.name,
+          targetGroup: grp, date, fromType: oldType, toType: targetType, reason, synced
         });
       }
     }
 
     setLoading(false);
-    biAlert(
-      `批次${isDelete ? '刪除' : '新增／修改'}完成：成功 ${okCount} 格、失敗 ${failCount} 格。`,
-      `Hoàn tất: thành công ${okCount}, lỗi ${failCount}.`
-    );
+    biAlert(`批次${isDelete ? '刪除' : '新增／修改'}完成：成功 ${okCount} 格、失敗 ${failCount} 格。`, `Hoàn tất: thành công ${okCount}, lỗi ${failCount}.`);
     await refreshData();
   }
 
@@ -1294,6 +1393,7 @@
     });
 
     document.getElementById('scheduleContainer').innerHTML = html;
+    syncFixedHorizontalScrollDocks();
   }
 
   function openAdminCellModal(username, name, group, dateStr, currentType) {
@@ -1326,16 +1426,8 @@
     document.getElementById('adminCellModal').classList.remove('hidden');
   }
 
-  function closeAdminCellModal() {
-    adminCellState = null;
-    document.getElementById('adminCellModal').classList.add('hidden');
-  }
-
-  async function clearAdminCellDirect() {
-    if (!adminCellState) return;
-    document.getElementById('adminCellTypeSelect').value = '';
-    await saveAdminCellDirect();
-  }
+  function closeAdminCellModal() { adminCellState = null; document.getElementById('adminCellModal').classList.add('hidden'); }
+  async function clearAdminCellDirect() { if (!adminCellState) return; document.getElementById('adminCellTypeSelect').value = ''; await saveAdminCellDirect(); }
 
   async function saveAdminCellDirect() {
     if (!adminCellState || !currentUser || currentUser.role !== 'admin') return;
@@ -1373,7 +1465,7 @@
     }
   }
 
-  /* ==================== CSV 匯出、請假、審核、人員管理（保留原有功能） ==================== */
+  /* ==================== CSV 匯出、請假、審核、人員管理 ==================== */
   function escapeCsvCell(val) { return `"${String(val ?? '').replace(/"/g, '""')}"`; }
 
   function exportScheduleCsv() {
@@ -1519,9 +1611,6 @@
     document.getElementById('alertArea').innerHTML = myReqs.length
       ? `<div class="alert alert-danger">⚠️ 您有 ${myReqs.length} 筆申請未通過審核。</div>` : '';
   }
-  function hasPendingChangeForTarget(targetId) {
-    return (dbData.requests || []).some(r => r.status === '待審核' && String(r.targetId || '') === String(targetId));
-  }
 
   function renderMyRequests() {
     const tbody = document.getElementById('myReqTbody');
@@ -1602,6 +1691,7 @@
       </tr>`;
     }).join('') || '<tr><td colspan="9">目前沒有需要審核的申請</td></tr>';
     updateReviewSelectionUI();
+    syncFixedHorizontalScrollDocks();
   }
 
   async function reviewLeave(id, status) {
