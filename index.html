@@ -49,6 +49,11 @@
       display: flex; justify-content: space-between; align-items: stretch; flex-wrap: wrap; gap: 10px;
       background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;
     }
+    .review-filter-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: #f1f5f9; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px;
+    }
+    .review-filter-bar input, .review-filter-bar select { padding: 6px 10px; font-size: 14px; background: #fff; }
     .info-note {
       background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
       border-radius: 8px; padding: 8px 12px; font-size: 15px; line-height: 1.5; margin: 8px 0 12px;
@@ -62,6 +67,8 @@
     table { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 8px; }
     th, td { border: 1px solid var(--border); padding: 6px 4px; text-align: center; white-space: nowrap; }
     th { background: #e2e8f0; position: sticky; top: 0; }
+    th.sortable-th { cursor: pointer; user-select: none; }
+    th.sortable-th:hover { background: #cbd5e1; }
 
     /* 固定在視窗底部的同步橫移拉桿 */
     .fixed-hscroll-dock {
@@ -352,7 +359,7 @@
           <button type="button" class="btn-gray btn-sm" onclick="toggleSelectAllReview(true)">全選<span class="btn-vn">Chọn tất cả</span></button>
           <button type="button" class="btn-gray btn-sm" onclick="toggleSelectAllReview(false)">取消全選<span class="btn-vn">Bỏ chọn tất cả</span></button>
           <span style="font-size:15px;color:#334155;">已勾選：<strong id="selectedReviewCount">0</strong> 筆</span>
-          <span id="reviewDeleteHint" style="font-size:14px;color:#64748b;">（批次刪除僅限「未通過／已取消」）</span>
+          <span id="reviewDeleteHint" style="font-size:14px;color:#64748b;">（批次刪除支援：已通過／未通過／已取消）</span>
         </div>
         <div class="row" style="gap:8px;">
           <button type="button" class="btn-success btn-sm" onclick="batchReviewLeaves('已通過')">批次通過<span class="btn-vn">Duyệt hàng loạt</span></button>
@@ -360,12 +367,44 @@
           <button type="button" id="batchDeleteReviewBtn" class="btn-danger btn-sm" onclick="batchDeleteReviewLeaves()" disabled>🗑️ 批次刪除<span class="btn-vn">Xóa hàng loạt</span></button>
         </div>
       </div>
+
+      <!-- 審核清單篩選列 -->
+      <div class="review-filter-bar">
+        <select id="reviewStatusFilter" onchange="renderReviewTable()" title="篩選狀態">
+          <option value="ALL">全部狀態</option>
+          <option value="待審核">待審核</option>
+          <option value="已通過">已通過</option>
+          <option value="未通過">未通過</option>
+          <option value="已取消">已取消</option>
+        </select>
+        <select id="reviewGroupFilter" onchange="renderReviewTable()" title="篩選組別">
+          <option value="ALL">全部組別</option>
+        </select>
+        <label style="font-size:14px;color:#334155;display:flex;align-items:center;gap:4px;">
+          截止日期
+          <input type="date" id="reviewExpiredBefore" onchange="renderReviewTable()" title="篩選此日期（含）以前的紀錄">
+        </label>
+        <label style="font-size:14px;color:#334155;display:flex;align-items:center;gap:4px;cursor:pointer;">
+          <input type="checkbox" id="reviewOnlyExpired" onchange="renderReviewTable()">
+          只看已過期（早於今天）
+        </label>
+        <input type="text" id="reviewKeyword" oninput="renderReviewTable()" placeholder="搜尋姓名／假別" style="width:160px;">
+        <button type="button" class="btn-gray btn-sm" onclick="resetReviewFilters()">重設篩選</button>
+      </div>
+
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th><input type="checkbox" id="selectAllReviewCheckbox" onchange="toggleSelectAllReview(this.checked)"></th>
-              <th>申請時間</th><th>姓名</th><th>組別</th><th>申請內容 / 原日期</th><th>假別</th><th>目前狀態</th><th>審核回覆時間</th><th>操作</th>
+              <th class="sortable-th" onclick="toggleReviewSort('createdAt')">申請時間<span id="sort_createdAt"> ↓</span></th>
+              <th class="sortable-th" onclick="toggleReviewSort('name')">姓名<span id="sort_name"> ↕</span></th>
+              <th class="sortable-th" onclick="toggleReviewSort('group')">組別<span id="sort_group"> ↕</span></th>
+              <th class="sortable-th" onclick="toggleReviewSort('date')">申請內容 / 原日期<span id="sort_date"> ↕</span></th>
+              <th class="sortable-th" onclick="toggleReviewSort('type')">假別<span id="sort_type"> ↕</span></th>
+              <th class="sortable-th" onclick="toggleReviewSort('status')">目前狀態<span id="sort_status"> ↕</span></th>
+              <th class="sortable-th" onclick="toggleReviewSort('reviewedAt')">審核回覆時間<span id="sort_reviewedAt"> ↕</span></th>
+              <th>操作</th>
             </tr>
           </thead>
           <tbody id="reviewTbody"></tbody>
@@ -536,7 +575,7 @@
   const AUDIT_STORAGE_KEY = 'leave_sys_admin_audit_logs';
   const REVIEW_AUDIT_STORAGE_KEY = 'leave_sys_review_audit_logs';
   const ABC_SHARED_GROUPS = ['A', 'B', 'C'];
-  const DELETABLE_REVIEW_STATUSES = new Set(['未通過', '已取消']);
+  const DELETABLE_REVIEW_STATUSES = new Set(['已通過', '未通過', '已取消']);
 
   const LEAVE_LABELS = {
     'V': 'V（正常排休） / Nghỉ định kỳ',
@@ -571,6 +610,7 @@
   let adminBatchDates = new Set();
   let modalState = null;
   let adminCellState = null;
+  let reviewSortState = { key: 'createdAt', dir: 'desc' };
 
   /* ==================== 固定底部橫移拉桿同步 ==================== */
   let hscrollSyncing = false;
@@ -590,7 +630,6 @@
       return;
     }
 
-    // 1. 請假審核底部固定拉桿
     const reviewVisible = reviewSection && !reviewSection.classList.contains('hidden');
     const reviewWrap = reviewSection?.querySelector('.table-wrap');
     const reviewTrack = document.getElementById('reviewFixedScrollTrack');
@@ -604,7 +643,6 @@
     }
     reviewDock?.classList.toggle('hidden', !showReviewDock);
 
-    // 2. 排假表底部固定拉桿（一次帶動全部組別）
     const scheduleVisible = scheduleSection && !scheduleSection.classList.contains('hidden');
     const scheduleWraps = Array.from(document.querySelectorAll('#scheduleContainer .table-wrap'));
     const scheduleTrack = document.getElementById('scheduleFixedScrollTrack');
@@ -758,6 +796,11 @@
     return str;
   }
 
+  function getTodayDateStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
   function formatShortDate(dateStr) {
     const parts = normalizeDateStr(dateStr).split('-');
     return parts.length === 3 ? `${Number(parts[1])}/${Number(parts[2])}` : normalizeDateStr(dateStr);
@@ -778,13 +821,6 @@
       document.getElementById('reqStartTime').value = '';
       document.getElementById('reqEndTime').value = '';
     }
-  }
-
-  function formatTimeRange(rec) {
-    if (!rec) return '';
-    if (rec.timeRange) return String(rec.timeRange).trim();
-    if (rec.startTime && rec.endTime) return `${rec.startTime}-${rec.endTime}`;
-    return '';
   }
 
   function findExistingLeaveOnDate(username, dateStr, excludeId = '') {
@@ -1002,6 +1038,7 @@
       syncAdminBatchControls();
       const validIds = new Set((dbData.requests || []).filter(r => r.type !== 'V' || r.changeType).map(r => String(r.id)));
       selectedReviewIds = new Set(Array.from(selectedReviewIds).filter(id => validIds.has(String(id))));
+      syncReviewGroupFilterOptions();
       renderReviewTable();
       renderUsersTable();
       renderAuditLogs();
@@ -1525,16 +1562,6 @@
     document.getElementById('dateModal').classList.remove('hidden');
   }
 
-  function openModifyLeaveModal(id, currentDate, currentType) {
-    modalState = { mode: 'modify_leave', targetId: id, currentDate: normalizeDateStr(currentDate), currentType };
-    document.getElementById('dateModalTitle').textContent = '修改假別／日期（需審核）';
-    document.getElementById('dateModalDesc').textContent = `原紀錄：${formatShortDate(currentDate)}（${formatLeaveText(currentType)}）`;
-    document.getElementById('modalDateInput').value = normalizeDateStr(currentDate);
-    document.getElementById('modalTypeSelect').value = currentType || '特';
-    document.getElementById('modalTypeWrap').classList.remove('hidden');
-    document.getElementById('dateModal').classList.remove('hidden');
-  }
-
   function closeDateModal() { modalState = null; document.getElementById('dateModal').classList.add('hidden'); }
 
   async function confirmDateModal() {
@@ -1548,13 +1575,6 @@
       : { action: 'requestLeaveChange', changeType: mode, targetId, username: currentUser.username, newDate, newType: mode === 'adjust_v' ? 'V' : document.getElementById('modalTypeSelect').value };
     const res = await apiCall(payload);
     biAlert(res.msg || (res.ok ? '已更新' : '更新失敗'), res.ok ? 'Đã cập nhật!' : 'Thất bại!');
-    if (res.ok) await refreshData();
-  }
-
-  async function requestCancelLeave(id, dateStr, type) {
-    if (!biConfirm(`確定要申請取消 ${formatShortDate(dateStr)} 的「${formatLeaveText(type)}」嗎？`, 'Xác nhận hủy?')) return;
-    const res = await apiCall({ action: 'requestLeaveChange', changeType: 'cancel_leave', targetId: id, username: currentUser.username });
-    biAlert(res.msg || (res.ok ? '已送出' : '失敗'), res.ok ? 'Đã gửi!' : 'Thất bại!');
     if (res.ok) await refreshData();
   }
 
@@ -1633,7 +1653,106 @@
     syncMyDeleteRowStyles(); updateMyDeleteSelectionUI();
   }
 
-  function getVisibleReviewList() { return (dbData.requests || []).filter(r => r.type !== 'V' || Boolean(r.changeType)).slice().reverse(); }
+  /* ==================== 審核篩選、排序與批次刪除 ==================== */
+  function syncReviewGroupFilterOptions() {
+    const select = document.getElementById('reviewGroupFilter');
+    if (!select) return;
+    const prev = select.value || 'ALL';
+    const baseList = (dbData.requests || []).filter(r => r.type !== 'V' || Boolean(r.changeType));
+    const groups = Array.from(new Set(baseList.map(r => normalizeGroupName(r.group)).filter(Boolean))).sort();
+    select.innerHTML = '<option value="ALL">全部組別</option>' +
+      groups.map(g => `<option value="${escapeHtml(g)}">組別 ${escapeHtml(g)}</option>`).join('');
+    select.value = groups.includes(prev) ? prev : 'ALL';
+  }
+
+  function resetReviewFilters() {
+    const statusEl = document.getElementById('reviewStatusFilter');
+    const groupEl = document.getElementById('reviewGroupFilter');
+    const beforeEl = document.getElementById('reviewExpiredBefore');
+    const expiredEl = document.getElementById('reviewOnlyExpired');
+    const kwEl = document.getElementById('reviewKeyword');
+    if (statusEl) statusEl.value = 'ALL';
+    if (groupEl) groupEl.value = 'ALL';
+    if (beforeEl) beforeEl.value = '';
+    if (expiredEl) expiredEl.checked = false;
+    if (kwEl) kwEl.value = '';
+    reviewSortState = { key: 'createdAt', dir: 'desc' };
+    renderReviewTable();
+  }
+
+  function toggleReviewSort(key) {
+    if (reviewSortState.key === key) {
+      reviewSortState.dir = reviewSortState.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      reviewSortState.key = key;
+      reviewSortState.dir = (key === 'createdAt' || key === 'date' || key === 'reviewedAt') ? 'desc' : 'asc';
+    }
+    renderReviewTable();
+  }
+
+  function updateReviewSortIndicators() {
+    const keys = ['createdAt', 'name', 'group', 'date', 'type', 'status', 'reviewedAt'];
+    keys.forEach(k => {
+      const el = document.getElementById(`sort_${k}`);
+      if (!el) return;
+      if (reviewSortState.key !== k) el.textContent = ' ↕';
+      else el.textContent = reviewSortState.dir === 'asc' ? ' ↑' : ' ↓';
+    });
+  }
+
+  function getVisibleReviewList() {
+    const statusFilter = document.getElementById('reviewStatusFilter')?.value || 'ALL';
+    const groupFilter = document.getElementById('reviewGroupFilter')?.value || 'ALL';
+    const expiredBefore = normalizeDateStr(document.getElementById('reviewExpiredBefore')?.value || '');
+    const onlyExpired = Boolean(document.getElementById('reviewOnlyExpired')?.checked);
+    const keyword = String(document.getElementById('reviewKeyword')?.value || '').trim().toLowerCase();
+    const todayStr = getTodayDateStr();
+
+    let list = (dbData.requests || []).filter(r => r.type !== 'V' || Boolean(r.changeType));
+
+    if (statusFilter !== 'ALL') {
+      list = list.filter(r => String(r.status || '').trim() === statusFilter);
+    }
+    if (groupFilter !== 'ALL') {
+      list = list.filter(r => normalizeGroupName(r.group) === groupFilter);
+    }
+    if (expiredBefore) {
+      list = list.filter(r => {
+        const d = normalizeDateStr(r.date);
+        return d && d <= expiredBefore;
+      });
+    }
+    if (onlyExpired) {
+      list = list.filter(r => {
+        const d = normalizeDateStr(r.date);
+        return d && d < todayStr;
+      });
+    }
+    if (keyword) {
+      list = list.filter(r =>
+        String(r.name || '').toLowerCase().includes(keyword) ||
+        String(r.type || '').toLowerCase().includes(keyword) ||
+        formatLeaveText(r.type).toLowerCase().includes(keyword)
+      );
+    }
+
+    const { key, dir } = reviewSortState;
+    const factor = dir === 'asc' ? 1 : -1;
+    list.sort((a, b) => {
+      const va = key === 'date' ? normalizeDateStr(a.date)
+        : key === 'createdAt' ? String(a.createdAt || '')
+        : key === 'reviewedAt' ? String(a.reviewedAt || '')
+        : String(a[key] || '');
+      const vb = key === 'date' ? normalizeDateStr(b.date)
+        : key === 'createdAt' ? String(b.createdAt || '')
+        : key === 'reviewedAt' ? String(b.reviewedAt || '')
+        : String(b[key] || '');
+      return va.localeCompare(vb, 'zh-Hant') * factor;
+    });
+
+    return list;
+  }
+
   function updateReviewSelectionUI() {
     const list = getVisibleReviewList();
     const mapById = new Map(list.map(r => [String(r.id), r]));
@@ -1643,8 +1762,14 @@
     document.getElementById('selectAllReviewCheckbox').checked = list.length > 0 && list.every(r => selectedReviewIds.has(String(r.id)));
     document.getElementById('batchDeleteReviewBtn').disabled = deletableCount === 0;
   }
+
   function toggleReviewCheckbox(id, checked) { checked ? selectedReviewIds.add(String(id)) : selectedReviewIds.delete(String(id)); updateReviewSelectionUI(); }
-  function toggleSelectAllReview(checked) { selectedReviewIds.clear(); if (checked) getVisibleReviewList().forEach(r => selectedReviewIds.add(String(r.id))); renderReviewTable(); }
+  function toggleSelectAllReview(checked) {
+    const visible = getVisibleReviewList();
+    if (checked) visible.forEach(r => selectedReviewIds.add(String(r.id)));
+    else visible.forEach(r => selectedReviewIds.delete(String(r.id)));
+    renderReviewTable();
+  }
 
   async function batchReviewLeaves(status) {
     const ids = Array.from(selectedReviewIds);
@@ -1657,24 +1782,53 @@
   }
 
   async function batchDeleteReviewLeaves() {
-    const list = getVisibleReviewList();
-    const mapById = new Map(list.map(r => [String(r.id), r]));
-    const deletableRows = Array.from(selectedReviewIds).map(id => mapById.get(String(id))).filter(r => r && DELETABLE_REVIEW_STATUSES.has(r.status));
-    if (!deletableRows.length) return biAlert('僅能刪除未通過／已取消紀錄', 'Chỉ xóa Không duyệt / Đã hủy');
-    const reason = (prompt('請輸入刪除原因：', '管理者批次清理') ?? '').trim() || '管理者批次刪除';
+    const allList = (dbData.requests || []).filter(r => r.type !== 'V' || Boolean(r.changeType));
+    const mapById = new Map(allList.map(r => [String(r.id), r]));
+    const deletableRows = Array.from(selectedReviewIds)
+      .map(id => mapById.get(String(id)))
+      .filter(r => r && DELETABLE_REVIEW_STATUSES.has(String(r.status || '').trim()));
+    if (!deletableRows.length) return biAlert('僅能刪除已通過／未通過／已取消紀錄', 'Chỉ xóa Đã duyệt / Không duyệt / Đã hủy');
+
+    const approvedCount = deletableRows.filter(r => String(r.status || '').trim() === '已通過').length;
+    if (approvedCount > 0 && !biConfirm(
+      `勾選中包含 ${approvedCount} 筆「已通過」紀錄，刪除後會從審核清單移除（且可能影響排假表顯示），確定繼續？`,
+      'Có bản ghi Đã duyệt trong danh sách xóa, xác nhận tiếp tục?'
+    )) return;
+
+    const reason = (prompt('請輸入刪除原因：', '管理者批次清理過期紀錄') ?? '').trim() || '管理者批次刪除';
     const ids = deletableRows.map(r => String(r.id));
-    const res = await apiCall({ action: 'batchDeleteLeave', username: currentUser.username, role: currentUser.role, ids, reason });
+    const res = await apiCall({
+      action: 'batchDeleteLeave',
+      username: currentUser.username,
+      role: currentUser.role,
+      ids,
+      reason,
+      allowApproved: true
+    });
     if (res.ok) {
-      appendReviewAuditLogs(deletableRows.map(r => ({ deletedAt: getNow24String(), actorName: currentUser.name, recordId: r.id, targetName: r.name, targetGroup: r.group, dateSummary: formatShortDate(r.date), typeSummary: formatLeaveText(r.type), previousStatus: r.status, reason })));
+      appendReviewAuditLogs(deletableRows.map(r => ({
+        deletedAt: getNow24String(),
+        actorName: currentUser.name,
+        recordId: r.id,
+        targetName: r.name,
+        targetGroup: r.group,
+        dateSummary: formatShortDate(r.date),
+        typeSummary: formatLeaveText(r.type),
+        previousStatus: r.status,
+        reason
+      })));
       ids.forEach(id => selectedReviewIds.delete(id));
       await refreshData();
     }
   }
 
   function renderReviewTable() {
-    const reviewList = (dbData.requests || []).filter(r => r.type !== 'V' || Boolean(r.changeType));
-    document.getElementById('pendingCount').textContent = reviewList.filter(r => r.status === '待審核').length;
-    document.getElementById('reviewTbody').innerHTML = reviewList.slice().reverse().map(r => {
+    const allReviewList = (dbData.requests || []).filter(r => r.type !== 'V' || Boolean(r.changeType));
+    document.getElementById('pendingCount').textContent = allReviewList.filter(r => r.status === '待審核').length;
+    updateReviewSortIndicators();
+
+    const visibleList = getVisibleReviewList();
+    document.getElementById('reviewTbody').innerHTML = visibleList.map(r => {
       const badgeCls = r.status === '已通過' ? 'badge-pass' : r.status === '未通過' ? 'badge-reject' : r.status === '已取消' ? 'badge-cancel' : 'badge-wait';
       return `<tr>
         <td><input type="checkbox" ${selectedReviewIds.has(String(r.id)) ? 'checked' : ''} onchange="toggleReviewCheckbox('${r.id}', this.checked)"></td>
@@ -1689,7 +1843,7 @@
           <button class="btn-danger btn-sm" onclick="reviewLeave('${r.id}','未通過')">不通過</button>
         </td>
       </tr>`;
-    }).join('') || '<tr><td colspan="9">目前沒有需要審核的申請</td></tr>';
+    }).join('') || '<tr><td colspan="9">目前沒有符合條件的審核紀錄</td></tr>';
     updateReviewSelectionUI();
     syncFixedHorizontalScrollDocks();
   }
